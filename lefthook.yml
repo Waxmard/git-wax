@@ -19,12 +19,13 @@ pre-commit:
 
     bats:
       glob: "{bin/*,lib/*.sh,test/bin/**,test/lib/**,Makefile}"
-      run: make test
+      run: unset $(git rev-parse --local-env-vars) && make test
 
     python:
       glob: "{python/**/*.py,test/python/*.py,test/python/**/*.py,pyproject.toml}"
       run: |
         set -e
+        unset $(git rev-parse --local-env-vars)
         make py-format
         make py-lint
         uv run dmypy run -- python/git_ai test/python
