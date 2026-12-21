@@ -1,7 +1,7 @@
 class GitWax < Formula
   desc "Git workflow tools, mostly LLM-powered"
-  homepage "https://github.com/Waxmard/git-ai"
-  url "https://github.com/Waxmard/git-ai/archive/refs/tags/__TAG__.tar.gz"
+  homepage "https://github.com/Waxmard/git-wax"
+  url "https://github.com/Waxmard/git-wax/archive/refs/tags/__TAG__.tar.gz"
   sha256 "__SHA256__"
   license "MIT"
 
