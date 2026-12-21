@@ -1,0 +1,12 @@
+# Changelog
+
+## [8.0.0](https://github.com/Waxmard/git-wax/compare/waxmard-git-ai-v7.2.0...waxmard-git-ai-v8.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename the CLI to git-wax and make the PyPI package library-only ([#194](https://github.com/Waxmard/git-wax/issues/194))
+
+### Features
+
+* rename the CLI to git-wax and make the PyPI package library-only ([#194](https://github.com/Waxmard/git-wax/issues/194)) ([8dc02d2](https://github.com/Waxmard/git-wax/commit/8dc02d24942ef4893d41097dbcb00dbcc76136e7))
