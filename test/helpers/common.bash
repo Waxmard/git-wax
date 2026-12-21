@@ -3,12 +3,17 @@
 
 REPO_ROOT="$(cd "${BATS_TEST_DIRNAME}/../.." && pwd)"
 
+# bin/git-wax migrates old config on every run, so no test may see the real
+# global git config or config folder. Tests that need either set their own.
+export GIT_CONFIG_GLOBAL=/dev/null
+export XDG_CONFIG_HOME="${BATS_TEST_TMPDIR:-$BATS_RUN_TMPDIR}/xdg"
+
 # The stock bats-support/bats-assert loaders source 15 files through 15
 # $(dirname ...) command substitutions — ~30 forks per test. Concatenate them
 # once per bats run (BATS_RUN_TMPDIR) and source the single bundle instead.
 # The src files only define functions, so glob order doesn't matter.
 load_bats_libs() {
-  local bundle="${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/git-ai-bats-libs.bash"
+  local bundle="${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/git-wax-bats-libs.bash"
   if [[ ! -s "$bundle" ]]; then
     local tmp
     tmp="$(mktemp "${bundle}.XXXXXX")"
@@ -26,7 +31,7 @@ load_bats_libs() {
 # the sample-hooks copy; GIT_CONFIG_GLOBAL/SYSTEM=/dev/null keeps the
 # developer's real gitconfig out of the template.
 make_test_repo() {
-  local repo tpl="${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/git-ai-test-repo-template"
+  local repo tpl="${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/git-wax-test-repo-template"
   if [[ ! -d "${tpl}/.git" ]]; then
     local build
     build="$(mktemp -d)"
@@ -56,7 +61,7 @@ make_test_repo() {
 # script's own shebang is ignored: every stub runs under /bin/bash, and $0 is
 # still PATH.
 write_stub() {
-  local runner="${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/git-ai-stub-runner"
+  local runner="${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/git-wax-stub-runner"
   if [[ ! -x "$runner" ]]; then
     local tmp
     tmp="$(mktemp "${runner}.XXXXXX")"

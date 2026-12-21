@@ -1,13 +1,13 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-GIT_AI="${REPO_ROOT}/bin/git-ai"
+GIT_AI="${REPO_ROOT}/bin/git-wax"
 
 setup() {
   load_bats_libs
   TEST_DIR="$(mktemp -d)"
   export XDG_CONFIG_HOME="$TEST_DIR"
-  # Sourcing bin/git-ai defines its functions without running dispatch
+  # Sourcing bin/git-wax defines its functions without running dispatch
   # (guarded by BASH_SOURCE == $0).
   source "$GIT_AI"
 }
@@ -24,14 +24,14 @@ teardown() {
 }
 
 @test "maybe_first_run_setup: no-ops when options.conf already exists" {
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
-  : >"${XDG_CONFIG_HOME}/git-ai/options.conf"
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
+  : >"${XDG_CONFIG_HOME}/git-wax/options.conf"
   run maybe_first_run_setup commit
   assert_success
   refute_output --partial "launching setup"
 }
 
-@test "git-ai commit: first-run guard stays inert without a tty (CI safety)" {
+@test "git-wax commit: first-run guard stays inert without a tty (CI safety)" {
   local repo
   repo=$(make_test_repo)
   # No config, no saved provider, no tty → must fall through to the normal

@@ -1,7 +1,6 @@
 [build-system]
 requires = ["setuptools>=61"]
-build-backend = "_build_backend"
-backend-path = ["."]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "waxmard-git-ai"
@@ -11,12 +10,8 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 
-[project.scripts]
-git-ai = "git_ai._launcher:main"
-aigit = "git_ai._launcher:main"
-
 [project.urls]
-Homepage = "https://github.com/Waxmard/git-ai"
+Homepage = "https://github.com/Waxmard/git-wax"
 
 [tool.setuptools.packages.find]
 where = ["python"]
@@ -27,8 +22,6 @@ where = ["python"]
     "recommended-models.conf",
     "prompts/*.txt",
     "py.typed",
-    "_sh/bin/*",
-    "_sh/lib/*",
 ]
 
 [tool.pytest.ini_options]
@@ -82,8 +75,6 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "test/python/*" = ["S101"]  # assert is expected in tests
-"python/git_ai/_launcher.py" = ["S606"]  # trusted exec: bash off PATH, args as a list, no shell
-"_build_backend.py" = ["F403"]  # re-exports setuptools' PEP 517 hooks
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10

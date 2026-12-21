@@ -16,7 +16,7 @@ teardown() {
 
 # stage SHAPE [MODEL] <<< input, then read the staged JSON back through jq-less python.
 field() {
-  "${GIT_AI_PYTHON:-python3}" -c '
+  "${GIT_WAX_PYTHON:-python3}" -c '
 import json, sys
 data = json.load(open(sys.argv[1]))
 for key in sys.argv[2].split("."):

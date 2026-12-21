@@ -11,8 +11,8 @@ setup() {
   # pick up the developer's real config.
   TEST_XDG="$(mktemp -d)"
   export XDG_CONFIG_HOME="$TEST_XDG"
-  mkdir -p "${TEST_XDG}/git-ai"
-  CONF="${TEST_XDG}/git-ai/options.conf"
+  mkdir -p "${TEST_XDG}/git-wax"
+  CONF="${TEST_XDG}/git-wax/options.conf"
 }
 
 teardown() {
@@ -154,8 +154,8 @@ EOF
 [claude-code]
 claude-sonnet-4-6
 EOF
-  mkdir -p "${TEST_XDG}/git-ai/models-cache"
-  printf 'gemini-3.5-flash\ngemini-3.1-pro-preview\n' >"${TEST_XDG}/git-ai/models-cache/vertex-gemini.list"
+  mkdir -p "${TEST_XDG}/git-wax/models-cache"
+  printf 'gemini-3.5-flash\ngemini-3.1-pro-preview\n' >"${TEST_XDG}/git-wax/models-cache/vertex-gemini.list"
 
   run list_options commit
   assert_success

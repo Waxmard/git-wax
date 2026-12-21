@@ -1,19 +1,19 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-GIT_AI="${REPO_ROOT}/bin/git-ai"
+GIT_AI="${REPO_ROOT}/bin/git-wax"
 
 setup() {
   load_bats_libs
 }
 
-@test "git-ai: no arguments exits 1 and prints usage" {
+@test "git-wax: no arguments exits 1 and prints usage" {
   run "$GIT_AI"
   assert_failure 1
-  assert_output --partial "usage: git-ai <commit|pr|setup|providers|models|options|pull-all>"
+  assert_output --partial "usage: git-wax <commit|pr|setup|providers|models|options|pull-all>"
 }
 
-@test "git-ai setup: routes to the wizard (not unknown command)" {
+@test "git-wax setup: routes to the wizard (not unknown command)" {
   local repo xdg stub c
   repo=$(make_test_repo)
   xdg=$(mktemp -d)
@@ -24,28 +24,28 @@ setup() {
   for c in curl security secret-tool pass kwallet-query gcloud npm; do
     printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/${c}"
   done
-  mkdir -p "${xdg}/git-ai/models-cache"
-  printf 'claude-sonnet-4-6\n' >"${xdg}/git-ai/models-cache/claude-code.list"
-  # Numbered fallback: pick provider 1 (claude-code, first in GIT_AI_PROVIDERS),
+  mkdir -p "${xdg}/git-wax/models-cache"
+  printf 'claude-sonnet-4-6\n' >"${xdg}/git-wax/models-cache/claude-code.list"
+  # Numbered fallback: pick provider 1 (claude-code, first in GIT_WAX_PROVIDERS),
   # default model. Isolated config + repo.
-  # GIT_AI_NO_SETUP_FAST forces the manual picker (the readiness fast path would
+  # GIT_WAX_NO_SETUP_FAST forces the manual picker (the readiness fast path would
   # otherwise intercept whenever a real provider CLI is present on this machine).
-  run bash -c "export PATH=\"$stub:\$PATH\"; cd '$repo' && XDG_CONFIG_HOME='$xdg' GIT_AI_NO_FZF=1 GIT_AI_NO_SETUP_FAST=1 printf '1\n' | XDG_CONFIG_HOME='$xdg' GIT_AI_NO_FZF=1 GIT_AI_NO_SETUP_FAST=1 '$GIT_AI' setup"
-  local conf="$xdg/git-ai/options.conf"
+  run bash -c "export PATH=\"$stub:\$PATH\"; cd '$repo' && XDG_CONFIG_HOME='$xdg' GIT_WAX_NO_FZF=1 GIT_WAX_NO_SETUP_FAST=1 printf '1\n' | XDG_CONFIG_HOME='$xdg' GIT_WAX_NO_FZF=1 GIT_WAX_NO_SETUP_FAST=1 '$GIT_AI' setup"
+  local conf="$xdg/git-wax/options.conf"
   local written=""; [[ -f "$conf" ]] && written=$(cat "$conf")
   rm -rf "$repo" "$xdg" "$stub"
   assert_success
-  assert_output --partial "git-ai setup"
+  assert_output --partial "git-wax setup"
   [[ "$written" == *"[claude-code]"* ]]
 }
 
-@test "git-ai: unknown subcommand exits 1 and mentions the bad command" {
+@test "git-wax: unknown subcommand exits 1 and mentions the bad command" {
   run "$GIT_AI" boguscommand
   assert_failure 1
   assert_output --partial "boguscommand"
 }
 
-@test "git-ai: tiers command errors with guidance" {
+@test "git-wax: tiers command errors with guidance" {
   run "$GIT_AI" tiers
   assert_failure 1
   assert_output --partial "use 'models' instead"

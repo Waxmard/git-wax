@@ -125,7 +125,7 @@ def summarize_pr_changes(existing: str, updated: str) -> str:
 
 
 def _is_interactive() -> bool:
-    forced = os.environ.get("GIT_AI_FORCE_INTERACTIVE")
+    forced = os.environ.get("GIT_WAX_FORCE_INTERACTIVE")
     if forced == "1":
         return True
     if forced == "0":
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
 
         if existing == updated:
             sys.stderr.write(
-                "git-ai: regenerated PR is unchanged; no changes to show\n"
+                "git-wax: regenerated PR is unchanged; no changes to show\n"
             )
             sys.stdout.write(updated)
             return 0
@@ -160,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(updated)
         return 0
     except (RuntimeError, ValueError, OSError) as exc:
-        sys.stderr.write(f"git-ai: {exc}\n")
+        sys.stderr.write(f"git-wax: {exc}\n")
         return 1
 
 

@@ -24,10 +24,10 @@ run_render_pr_output() {
   STDOUT_FILE="$(mktemp)"
   STDERR_FILE="$(mktemp)"
 
-  EXISTING="$existing" OUTPUT="$output" GIT_AI_FORCE_INTERACTIVE="$force_interactive" \
+  EXISTING="$existing" OUTPUT="$output" GIT_WAX_FORCE_INTERACTIVE="$force_interactive" \
     bash -lc '
       source "$REPO_ROOT/lib/ai-common.sh"
-      source "$REPO_ROOT/bin/git-ai"
+      source "$REPO_ROOT/bin/git-wax"
       render_pr_output "$EXISTING" "$OUTPUT"
     ' >"$STDOUT_FILE" 2>"$STDERR_FILE"
   STATUS="$?"
@@ -42,7 +42,7 @@ run_render_pr_output() {
   assert_output $'feat: title\n\n### Features\n- same'
   run cat "$STDERR_FILE"
   assert_success
-  assert_output "git-ai: regenerated PR is unchanged; no changes to show"
+  assert_output "git-wax: regenerated PR is unchanged; no changes to show"
 }
 
 @test "render_pr_output: identical cached PR outside tty prints only PR text" {

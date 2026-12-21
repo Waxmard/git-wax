@@ -31,12 +31,12 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  # Isolate from any real ~/.config/git-ai/options.conf; history/saved-message
+  # Isolate from any real ~/.config/git-wax/options.conf; history/saved-message
   # writes land here, so each test gets its own copy of the seeded cache.
   export XDG_CONFIG_HOME="$(mktemp -d)"
   export PATH="${STUB_DIR}:${PATH}"
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
-  cp -R "$CACHE_TPL" "${XDG_CONFIG_HOME}/git-ai/models-cache"
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
+  cp -R "$CACHE_TPL" "${XDG_CONFIG_HOME}/git-wax/models-cache"
 }
 
 teardown() {

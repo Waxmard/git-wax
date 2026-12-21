@@ -13,7 +13,7 @@ setup() {
 teardown() {
   cd /tmp
   rm -rf "$TEST_REPO" "$XDG_CONFIG_HOME"
-  unset XDG_CONFIG_HOME GIT_AI_NO_FZF
+  unset XDG_CONFIG_HOME GIT_WAX_NO_FZF
 }
 
 @test "pick_via_fzf returns 127 when fzf not on PATH" {
@@ -21,14 +21,14 @@ teardown() {
   assert_failure 127
 }
 
-@test "pick_via_fzf returns 1 when GIT_AI_NO_FZF is set" {
+@test "pick_via_fzf returns 1 when GIT_WAX_NO_FZF is set" {
   local stub_dir
   stub_dir="$(mktemp -d)"
   write_stub "${stub_dir}/fzf" <<'SH'
 #!/bin/bash
 exit 0
 SH
-  GIT_AI_NO_FZF=1 PATH="${stub_dir}:${PATH}" run pick_via_fzf commit
+  GIT_WAX_NO_FZF=1 PATH="${stub_dir}:${PATH}" run pick_via_fzf commit
   assert_failure 1
   rm -rf "$stub_dir"
 }

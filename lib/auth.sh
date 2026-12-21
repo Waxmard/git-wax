@@ -8,7 +8,7 @@
 # so a stray key must never outrank a deliberate install. `vertex` is the one
 # user-facing Vertex AI entry and stands for vertex-gemini and vertex-anthropic.
 # Nothing else lists providers.
-GIT_AI_PROVIDERS=(claude-code codex antigravity vertex gemini-api anthropic-api openai-api)
+GIT_WAX_PROVIDERS=(claude-code codex antigravity vertex gemini-api anthropic-api openai-api)
 
 # resolve_api_key SERVICE ENVVAR
 # Resolve a provider API key, first hit wins: the named env var, then the OS
@@ -131,7 +131,7 @@ persist_key_to_rc() {
   rc=$(shell_rc_path) || return 1
   line=$(format_key_export "$envvar" "$key")
   mkdir -p "$(dirname "$rc")" 2>/dev/null || true
-  printf '\n# Added by git-ai setup\n%s\n' "$line" >>"$rc" || return 1
+  printf '\n# Added by git-wax setup\n%s\n' "$line" >>"$rc" || return 1
   printf '%s\n' "$rc"
 }
 
@@ -261,9 +261,9 @@ provider_display_name() {
 # Curated recommended-model defaults live in a dedicated DATA file so model
 # bumps read as data changes, not code changes (commits touching only that file
 # are routine "chore: bump recommended X model" updates). It is a packaged asset
-# resolved through GIT_AI_PKG_DIR so the pip wheel's flattened layout finds it.
+# resolved through GIT_WAX_PKG_DIR.
 # Pre-set env wins so tests can pin a fixture instead of the live data file.
-GIT_AI_RECOMMENDED_MODELS_FILE="${GIT_AI_RECOMMENDED_MODELS_FILE:-${GIT_AI_PKG_DIR}/recommended-models.conf}"
+GIT_WAX_RECOMMENDED_MODELS_FILE="${GIT_WAX_RECOMMENDED_MODELS_FILE:-${GIT_WAX_PKG_DIR}/recommended-models.conf}"
 
 # recommended_model PROVIDER
 # Print the recommended model id for PROVIDER's family, read from
@@ -297,7 +297,7 @@ recommended_model() {
     *) return 0 ;;
   esac
 
-  [[ -r "$GIT_AI_RECOMMENDED_MODELS_FILE" ]] || return 0
+  [[ -r "$GIT_WAX_RECOMMENDED_MODELS_FILE" ]] || return 0
   local line key val
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$line" == *=* && "${line#"${line%%[![:space:]]*}"}" != \#* ]] || continue
@@ -306,7 +306,7 @@ recommended_model() {
     val=$(_trim "${line#*=}")
     [[ -n "$val" ]] && printf '%s\n' "$val"
     return 0
-  done <"$GIT_AI_RECOMMENDED_MODELS_FILE"
+  done <"$GIT_WAX_RECOMMENDED_MODELS_FILE"
 }
 
 provider_is_valid() {
@@ -317,7 +317,7 @@ provider_is_valid() {
     vertex|*@*) return 1 ;;
   esac
   local p
-  for p in "${GIT_AI_PROVIDERS[@]}"; do
+  for p in "${GIT_WAX_PROVIDERS[@]}"; do
     [[ $p == "$1" ]] && return 0
   done
   return 1

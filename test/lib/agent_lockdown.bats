@@ -7,7 +7,7 @@ setup() {
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
   export XDG_CONFIG_HOME="$(mktemp -d)"
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
   export STUB="$(mktemp -d)"
   export LOG="${STUB}/log"
   PATH="${STUB}:$PATH"

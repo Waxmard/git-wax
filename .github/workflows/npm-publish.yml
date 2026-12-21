@@ -2,9 +2,7 @@ name: Publish to npm
 
 on:
   push:
-    tags:
-      - "v*"
-      - "git-ai-v*"
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -26,3 +24,32 @@ jobs:
           npm --version
       - name: Publish
         run: npm publish --access public
+
+  homebrew:
+    name: Update Homebrew tap
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render formula
+        run: |
+          set -euo pipefail
+          url="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${GITHUB_REF_NAME}.tar.gz"
+          sha=$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1)
+          sed -e "s/__TAG__/${GITHUB_REF_NAME}/" -e "s/__SHA256__/${sha}/" packaging/homebrew/git-wax.rb > /tmp/git-wax.rb
+      - uses: actions/checkout@v7
+        with:
+          repository: Waxmard/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - name: Push formula
+        run: |
+          set -euo pipefail
+          mkdir -p tap/Formula
+          cp /tmp/git-wax.rb tap/Formula/git-wax.rb
+          cd tap
+          git add Formula/git-wax.rb
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "git-wax ${GITHUB_REF_NAME#v}"
+          git push

@@ -1,4 +1,4 @@
-User POV: two audiences. First, developers running git-ai from the CLI (git-ai commit / pr /
+User POV: two audiences. First, developers running git-wax from the CLI (git-wax commit / pr /
 setup). What they perceive as the product is the generated commit & PR text, the commands and
 flags, the setup wizard, and which providers/models work. Second, developers who install the
 waxmard-git-ai Python package and import git_ai directly, never touching the CLI: for them

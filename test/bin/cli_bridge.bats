@@ -21,7 +21,7 @@ teardown() {
   printf 'ready\n' >"$repo/file.txt"
   git -C "$repo" add file.txt
 
-  run "${GIT_AI_PYTHON:-python3}" "${REPO_ROOT}/python/git_ai/_commit_cli.py" \
+  run "${GIT_WAX_PYTHON:-python3}" "${REPO_ROOT}/python/git_ai/_commit_cli.py" \
     build-prompt --repo "$repo" --prompt-file "$PROMPT_FILE"
 
   assert_success
@@ -34,7 +34,7 @@ teardown() {
 @test "require_python: dies with a named error when the interpreter is missing" {
   run bash -lc '
     source "$REPO_ROOT/lib/ai-common.sh"
-    GIT_AI_PYTHON=definitely-not-a-real-interpreter require_python
+    GIT_WAX_PYTHON=definitely-not-a-real-interpreter require_python
   '
   assert_failure
   assert_output --partial 'requires python3'

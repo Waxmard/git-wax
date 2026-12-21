@@ -51,7 +51,7 @@ def _check_diff_size(diff: str) -> None:
         return
     top = largest_diff_files(diff, 5)
     lines = [
-        f"git-ai: diff is {size} bytes, exceeds limit ({limit}).",
+        f"diff is {size} bytes, exceeds limit ({limit}).",
         "Largest changed files:",
     ]
     for path, ins, dels in top:

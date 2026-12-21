@@ -6,10 +6,10 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
   export XDG_CONFIG_HOME="$(mktemp -d)"
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
-  CONF="${XDG_CONFIG_HOME}/git-ai/options.conf"
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
+  CONF="${XDG_CONFIG_HOME}/git-wax/options.conf"
 }
 
 teardown() {
@@ -21,9 +21,9 @@ teardown() {
 # --- _setup_select (numbered fallback) ---
 
 _select() { # CHOICE DATA  -> runs _setup_select with numbered fallback, feeding CHOICE
-  GIT_AI_NO_FZF=1 bash -c '
+  GIT_WAX_NO_FZF=1 bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     printf "%s\n" "$1" | _setup_select "pick> " "$2"
   ' _ "$1" "$2"
 }
@@ -111,8 +111,8 @@ EOF
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    printf "proj-a, proj-b\n" | GIT_AI_NO_FZF=1 _setup_pick_projects
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    printf "proj-a, proj-b\n" | GIT_WAX_NO_FZF=1 _setup_pick_projects
   '
   rm -rf "$stub"
   assert_success
@@ -161,7 +161,7 @@ claude-sonnet-4-6
 EOF
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_write_vertex_models "'"$CONF"'" claude-sonnet-4-6 claude-opus-4-6 gemini-3.5-flash
     cat "'"$CONF"'"
   '
@@ -177,9 +177,9 @@ EOF
 # Drive the edit loop with the numbered fallback and EOF stdin: the menu prints
 # its options, then the action read hits EOF and exits via the Done default.
 _edit_menu() {
-  GIT_AI_NO_FZF=1 bash -c '
+  GIT_WAX_NO_FZF=1 bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_edit_existing "$1"
   ' _ "$1" </dev/null 2>&1
 }
@@ -223,7 +223,7 @@ esac
 EOF
   STUB_ACTIVE="$1" STUB_ENABLED="$2" PATH="${stub}:$PATH" bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_detect_vertex_project
   '
   local rc=$?
@@ -261,7 +261,7 @@ EOF
   printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   run env PATH="${stub}:$PATH" bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_detect_vertex_project
   '
   rm -rf "$stub"
@@ -292,9 +292,9 @@ EOF
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }  # no network — seed already carries the pins to inherit
-    printf "new-proj\n" | GIT_AI_NO_FZF=1 _setup_choose_vertex_projects vertex "'"$CONF"'"
+    printf "new-proj\n" | GIT_WAX_NO_FZF=1 _setup_choose_vertex_projects vertex "'"$CONF"'"
   '
   rm -rf "$stub"
   assert_success
@@ -312,9 +312,9 @@ EOF
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }  # no network — seed already carries the pins to inherit
-    printf "4\nc\n" | GIT_AI_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
+    printf "4\nc\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
   rm -rf "$stub"
   assert_success
@@ -334,9 +334,9 @@ EOF
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }
-    printf "2 3\na, a\n" | GIT_AI_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
+    printf "2 3\na, a\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
   rm -rf "$stub"
   assert_success
@@ -349,7 +349,7 @@ EOF
   local marker="${XDG_CONFIG_HOME}/picker-ran" before; before="$(cat "$CONF")"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_gcloud_projects() { touch "'"$marker"'"; }
     _setup_multiselect() { touch "'"$marker"'"; }
     _setup_change_vertex_projects "'"$CONF"'"
@@ -367,8 +367,8 @@ EOF
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    printf "0\n" | GIT_AI_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    printf "0\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
   rm -rf "$stub"
   assert_success
@@ -386,8 +386,8 @@ EOF
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    printf "1\n" | GIT_AI_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    printf "1\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
   rm -rf "$stub"
   assert_success
@@ -476,9 +476,9 @@ EOF
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }
-    printf "2 3\nacme-prod\n" | GIT_AI_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
+    printf "2 3\nacme-prod\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
   rm -rf "$stub"
   assert_success
@@ -506,8 +506,8 @@ gemini-y
 EOF
   run env -u GOOGLE_VERTEX_PROJECT -u GOOGLE_CLOUD_PROJECT bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    GIT_AI_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
   '
   assert_success
   source "${REPO_ROOT}/lib/ai-common.sh"
@@ -549,7 +549,7 @@ EOF
   run env -u GOOGLE_VERTEX_PROJECT -u GOOGLE_CLOUD_PROJECT bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _vertex_has_auth() { return 0; }
     _gcloud_active_project() { :; }
     printf "proj-x\n\n\n" | _setup_vertex_assist vertex "'"$CONF"'"
@@ -566,9 +566,9 @@ EOF
   printf '[vertex-gemini@proj-a]\ngemini-a\n\n[vertex-gemini@proj-b]\ngemini-b\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     '"$(_models_env gemini-sugg)"'
-    printf "\n" | GIT_AI_NO_FZF=1 _setup_change_models "'"$CONF"'" vertex
+    printf "\n" | GIT_WAX_NO_FZF=1 _setup_change_models "'"$CONF"'" vertex
   '
   assert_success
   refute_output --partial "Models unchanged"
@@ -592,8 +592,8 @@ gemini-3.5-flash
 EOF
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    printf "3\n" | GIT_AI_NO_FZF=1 _setup_pick_vertex_scope "'"$CONF"'" 2>&1
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    printf "3\n" | GIT_WAX_NO_FZF=1 _setup_pick_vertex_scope "'"$CONF"'" 2>&1
   '
   assert_success
   assert_output --partial "All projects"
@@ -635,9 +635,9 @@ _models_env() {
   printf '[gemini-api]\ngemini-old\ngemini-keep\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     '"$(_models_env gemini-sugg)"'
-    printf "4\ngemini-new\n" | GIT_AI_NO_FZF=1 _setup_change_models "'"$CONF"'" gemini-api
+    printf "4\ngemini-new\n" | GIT_WAX_NO_FZF=1 _setup_change_models "'"$CONF"'" gemini-api
   '
   assert_success
   assert_output --partial "Set models for Gemini API: gemini-new"
@@ -651,9 +651,9 @@ _models_env() {
   printf '[gemini-api]\ngemini-old\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     '"$(_models_env gemini-sugg)"'
-    printf "0\n" | GIT_AI_NO_FZF=1 _setup_change_models "'"$CONF"'" gemini-api
+    printf "0\n" | GIT_WAX_NO_FZF=1 _setup_change_models "'"$CONF"'" gemini-api
   '
   assert_success
   assert_output --partial "Models unchanged: gemini-old"
@@ -667,9 +667,9 @@ _models_env() {
   printf '[gemini-api]\ngemini-old\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     '"$(_models_env gemini-sugg)"'
-    printf "1\n" | GIT_AI_NO_FZF=1 _setup_change_models "'"$CONF"'" gemini-api
+    printf "1\n" | GIT_WAX_NO_FZF=1 _setup_change_models "'"$CONF"'" gemini-api
   '
   assert_success
   assert_output --partial "Unpinned every model for Gemini API"
@@ -682,9 +682,9 @@ _models_env() {
   printf '[vertex-anthropic]\nclaude-x\n\n[vertex-gemini]\ngemini-y\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     '"$(_models_env gemini-z)"'
-    printf "5\n" | GIT_AI_NO_FZF=1 _setup_change_models "'"$CONF"'" vertex
+    printf "5\n" | GIT_WAX_NO_FZF=1 _setup_change_models "'"$CONF"'" vertex
   '
   assert_success
   assert_output --partial "Set models for Vertex AI: gemini-z"
@@ -700,9 +700,9 @@ _models_env() {
   printf '[vertex-gemini@proj-a]\ngemini-y\n\n[vertex-gemini@proj-b]\ngemini-y\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     '"$(_models_env gemini-z)"'
-    printf "4\n" | GIT_AI_NO_FZF=1 _setup_change_models "'"$CONF"'" vertex@proj-b
+    printf "4\n" | GIT_WAX_NO_FZF=1 _setup_change_models "'"$CONF"'" vertex@proj-b
   '
   assert_success
   assert_output --partial "Set models for Vertex AI [proj-b]: gemini-z"
@@ -716,10 +716,10 @@ _models_env() {
   local seen="${XDG_CONFIG_HOME}/suggest.arg"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { printf "%s\n" "$1" >"'"$seen"'"; printf "gemini-z\n"; }
     recommended_model() { return 0; }
-    printf "0\n" | GIT_AI_NO_FZF=1 _setup_change_models "'"$CONF"'" vertex@proj-a
+    printf "0\n" | GIT_WAX_NO_FZF=1 _setup_change_models "'"$CONF"'" vertex@proj-a
   '
   assert_success
   run cat "$seen"
@@ -732,7 +732,7 @@ _models_env() {
   printf '[gemini-api]\ngemini-3.5-flash\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     printf "n\n" | _setup_action_reset "'"$CONF"'"
   '
   assert_failure
@@ -746,7 +746,7 @@ _models_env() {
   printf '[gemini-api]\ngemini-3.5-flash\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_fresh() { printf "FRESH %s\n" "$1"; }
     printf "y\n" | _setup_action_reset "'"$CONF"'"
   '
@@ -758,9 +758,9 @@ _models_env() {
   printf '[vertex-gemini]\ngemini-3.6-flash\n\n[vertex]\nprojects = p1\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_warm_ready() { :; }
-    printf "1\nn\n" | GIT_AI_NO_FZF=1 _setup_action_remove "'"$CONF"'"
+    printf "1\nn\n" | GIT_WAX_NO_FZF=1 _setup_action_remove "'"$CONF"'"
   '
   assert_success
   assert_output --partial "Kept Vertex AI."
@@ -772,9 +772,9 @@ _models_env() {
   printf '[vertex-gemini]\ngemini-3.6-flash\n\n[vertex]\nprojects = p1\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_warm_ready() { :; }
-    printf "1\ny\n" | GIT_AI_NO_FZF=1 _setup_action_remove "'"$CONF"'"
+    printf "1\ny\n" | GIT_WAX_NO_FZF=1 _setup_action_remove "'"$CONF"'"
   '
   assert_success
   assert_output --partial "Removed Vertex AI."
@@ -788,8 +788,8 @@ _models_env() {
   printf '[antigravity]\ngemini-3-pro\n' >"$CONF"
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    printf "1\ny\n" | GIT_AI_NO_FZF=1 _setup_action_remove "'"$CONF"'"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    printf "1\ny\n" | GIT_WAX_NO_FZF=1 _setup_action_remove "'"$CONF"'"
   '
   assert_success
   assert_output --partial "Removed Antigravity."
@@ -824,9 +824,9 @@ _stub_fzf() {
   _stub_fzf "$stub"
   run bash -c '
     export PATH="'"${stub}"':$PATH"
-    unset GIT_AI_NO_FZF
+    unset GIT_WAX_NO_FZF
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_multiselect "p> " "h" "skip" "a|a (current)" "$SETUP_PRESELECT_CURRENT"
   '
   rm -rf "$stub"
@@ -840,9 +840,9 @@ _stub_fzf() {
   _stub_fzf "$stub"
   run bash -c '
     export PATH="'"${stub}"':$PATH"
-    unset GIT_AI_NO_FZF
+    unset GIT_WAX_NO_FZF
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_multiselect "p> " "h" "skip" "a|a"
   '
   rm -rf "$stub"
@@ -855,9 +855,9 @@ _stub_fzf() {
   printf '#!/bin/sh\ncat >/dev/null\nexit 130\n' | write_stub "${stub}/fzf"
   run bash -c '
     export PATH="'"${stub}"':$PATH"
-    unset GIT_AI_NO_FZF
+    unset GIT_WAX_NO_FZF
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_multiselect "p> " "h" "skip" "a|a"
   '
   rm -rf "$stub"
@@ -870,9 +870,9 @@ _stub_fzf() {
   printf '#!/bin/sh\ncat >/dev/null\nprintf "%%s\\n" "—|skip"\nexit 0\n' | write_stub "${stub}/fzf"
   run bash -c '
     export PATH="'"${stub}"':$PATH"
-    unset GIT_AI_NO_FZF
+    unset GIT_WAX_NO_FZF
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_multiselect "p> " "h" "skip" "a|a"
   '
   rm -rf "$stub"
@@ -885,8 +885,8 @@ _stub_fzf() {
 @test "_setup_multiselect_numbered: pre-marked rows show [x] and a bare Enter keeps them" {
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    printf "\n" | GIT_AI_NO_FZF=1 _setup_multiselect_numbered "p> " "h" "skip" \
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    printf "\n" | GIT_WAX_NO_FZF=1 _setup_multiselect_numbered "p> " "h" "skip" \
       "a|a (current)
 b|b" "$SETUP_PRESELECT_CURRENT"
   '
@@ -900,8 +900,8 @@ b|b" "$SETUP_PRESELECT_CURRENT"
 @test "_setup_multiselect_numbered: numbers select rows and 0 cancels" {
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    printf "3\n" | GIT_AI_NO_FZF=1 _setup_multiselect_numbered "p> " "h" "skip" "a|a
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    printf "3\n" | GIT_WAX_NO_FZF=1 _setup_multiselect_numbered "p> " "h" "skip" "a|a
 b|b"
   '
   assert_success
@@ -910,8 +910,8 @@ b|b"
 
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    printf "0\n" | GIT_AI_NO_FZF=1 _setup_multiselect_numbered "p> " "h" "skip" "a|a"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    printf "0\n" | GIT_WAX_NO_FZF=1 _setup_multiselect_numbered "p> " "h" "skip" "a|a"
   '
   assert_equal "$status" 2
 }
@@ -933,9 +933,9 @@ EOF
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }  # no network — seed already carries the pins to inherit
-    printf "4\nnew-proj\n\n\n\n\n" | GIT_AI_NO_FZF=1 _setup_action_add "'"$CONF"'"
+    printf "4\nnew-proj\n\n\n\n\n" | GIT_WAX_NO_FZF=1 _setup_action_add "'"$CONF"'"
   '
   rm -rf "$stub"
   assert_success
@@ -965,7 +965,7 @@ SH
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_gcloud_projects
   '
   rm -rf "$stub"
@@ -990,7 +990,7 @@ SH
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_project_rows $'\''\nproj-a\n'\''
   '
   rm -rf "$stub"
@@ -1013,9 +1013,9 @@ printf 'a|a (current)\n=custom=|custom\n'
 SH
   run bash -c '
     export PATH="'"${stub}"':$PATH"
-    unset GIT_AI_NO_FZF
+    unset GIT_WAX_NO_FZF
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }  # no network — the model prompt is cancelled anyway
     printf "typed-proj\n" | _setup_change_vertex_projects "'"$CONF"'"
   '
@@ -1042,7 +1042,7 @@ SH
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_gcloud_projects 2>&1 >/dev/null
   '
   rm -rf "$stub"
@@ -1070,7 +1070,7 @@ SH
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     printf "\n" | _setup_offer_account_pin "'"$CONF"'" "proj-b'$'\t''b@y.com" proj-b
   '
   rm -rf "$stub"
@@ -1089,7 +1089,7 @@ SH
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_offer_account_pin "'"$CONF"'" "proj-a'$'\t''a@x.com" proj-a
   '
   rm -rf "$stub"
@@ -1104,7 +1104,7 @@ SH
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     printf "\n" | _setup_offer_account_pin "'"$CONF"'" "proj-a'$'\t''a@x.com" proj-a
   '
   rm -rf "$stub"
@@ -1121,7 +1121,7 @@ SH
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_offer_account_pin "'"$CONF"'" "proj-b'$'\t''b@y.com" proj-b
   '
   rm -rf "$stub"
@@ -1141,7 +1141,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_probe_key anthropic-api sk-test
   '
   rm -rf "$stub"
@@ -1154,7 +1154,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_probe_key openai-api sk-bad
   '
   rm -rf "$stub"
@@ -1167,7 +1167,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_probe_key gemini-api key
   '
   rm -rf "$stub"
@@ -1180,7 +1180,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_probe_key gemini-api super-secret 2>&1
   '
   rm -rf "$stub"
@@ -1193,7 +1193,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED\n"; }
     printf "sk-bad\nn\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '
@@ -1209,7 +1209,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED:%s\n" "$2"; }
     printf $"\e[200~sk-real-key\e[201~\n1\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '
@@ -1229,7 +1229,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED:%s\n" "$2"; }
     printf $"\e[200~sk-real-key\n\e[201~1\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '
@@ -1249,7 +1249,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED:%s\n" "$2"; }
     printf "sk-typed-key\n1\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '
@@ -1267,7 +1267,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED:%s\n" "$2"; }
     printf "\ny\n1\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '
@@ -1284,7 +1284,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED:%s\n" "$2"; }
     printf "\nn\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '
@@ -1300,7 +1300,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED\n"; }
     printf "sk-maybe-good\nn\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '
@@ -1316,7 +1316,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED:%s\n" "$2"; }
     printf "sk-offline-key\ny\n1\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '
@@ -1331,7 +1331,7 @@ _curl_code_stub() { # DIR CODE
   run bash -c '
     export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     store_api_key() { printf "STORED:[%s]\n" "$2"; }
     printf $"  sk-real-key\r\n1\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
   '

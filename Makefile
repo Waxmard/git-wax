@@ -33,7 +33,7 @@ lint:
 	done
 
 # Fail if any hand-written source file exceeds the per-file line cap (default
-# 800; override with GIT_AI_LINE_LIMIT). Keeps modules small enough to read.
+# 800; override with GIT_WAX_LINE_LIMIT). Keeps modules small enough to read.
 line-limit:
 	@bash scripts/check-line-limit.sh
 
@@ -47,40 +47,38 @@ hooks:
 
 install: hooks
 	@mkdir -p $(PREFIX)/bin $(PREFIX)/lib
-	@ln -sf $(CURDIR)/bin/git-ai $(PREFIX)/bin/git-ai
-	@ln -sf $(CURDIR)/bin/aigit $(PREFIX)/bin/aigit
+	@ln -sf $(CURDIR)/bin/git-wax $(PREFIX)/bin/git-wax
 	@for f in $(CURDIR)/lib/*.sh; do ln -sf "$$f" $(PREFIX)/lib/$$(basename "$$f"); done
-	@echo "Installed git-ai to $(PREFIX)"
-	@resolved=$$(command -v git-ai 2>/dev/null); \
+	@echo "Installed git-wax to $(PREFIX)"
+	@resolved=$$(command -v git-wax 2>/dev/null); \
 	npmdupe=""; \
-	if command -v npm >/dev/null 2>&1 && [ -d "$$(npm root -g 2>/dev/null)/@waxmard/git-ai" ]; then \
+	if command -v npm >/dev/null 2>&1 && [ -d "$$(npm root -g 2>/dev/null)/@waxmard/git-wax" ]; then \
 		npmdupe=1; \
 	fi; \
-	if [ -n "$$resolved" ] && [ "$$resolved" != "$(PREFIX)/bin/git-ai" ]; then \
+	if [ -n "$$resolved" ] && [ "$$resolved" != "$(PREFIX)/bin/git-wax" ]; then \
 		echo ""; \
-		echo "WARNING: another git-ai shadows this install on your PATH:"; \
+		echo "WARNING: another git-wax shadows this install on your PATH:"; \
 		echo "  PATH resolves:  $$resolved"; \
-		echo "  just installed: $(PREFIX)/bin/git-ai"; \
-		echo "  Remove the other (e.g. npm rm -g @waxmard/git-ai) or put $(PREFIX)/bin first on PATH."; \
+		echo "  just installed: $(PREFIX)/bin/git-wax"; \
+		echo "  Remove the other (e.g. npm rm -g @waxmard/git-wax) or put $(PREFIX)/bin first on PATH."; \
 		echo "  Then open a new shell, or refresh the command cache in this one:"; \
 		echo "    bash:  hash -r"; \
 		echo "    zsh:   rehash"; \
 	elif [ -n "$$npmdupe" ]; then \
 		echo ""; \
-		echo "WARNING: a @waxmard/git-ai npm global is also installed (npm root -g)."; \
-		echo "  This symlink wins on PATH here, but the npm copy may shadow git-ai in other shells."; \
-		echo "  Remove it with: npm rm -g @waxmard/git-ai"; \
+		echo "WARNING: a @waxmard/git-wax npm global is also installed (npm root -g)."; \
+		echo "  This symlink wins on PATH here, but the npm copy may shadow git-wax in other shells."; \
+		echo "  Remove it with: npm rm -g @waxmard/git-wax"; \
 	else \
-		echo "  If your shell still runs an old git-ai, open a new shell or refresh its command cache:"; \
+		echo "  If your shell still runs an old git-wax, open a new shell or refresh its command cache:"; \
 		echo "    bash:  hash -r"; \
 		echo "    zsh:   rehash"; \
 	fi
 
 uninstall:
-	@rm -f $(PREFIX)/bin/git-ai
-	@rm -f $(PREFIX)/bin/aigit
+	@rm -f $(PREFIX)/bin/git-wax
 	@rm -f $(PREFIX)/lib/*.sh
-	@echo "Uninstalled git-ai from $(PREFIX)"
+	@echo "Uninstalled git-wax from $(PREFIX)"
 
 # Python targets
 sync:

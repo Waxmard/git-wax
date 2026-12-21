@@ -1,9 +1,9 @@
 #!/bin/bash
-# setup.sh - git-ai interactive setup wizard (sourced by bin/git-ai).
-# Owns the `git-ai setup` flow: provider/model pickers, the fast path,
+# setup.sh - git-wax interactive setup wizard (sourced by bin/git-wax).
+# Owns the `git-wax setup` flow: provider/model pickers, the fast path,
 # the in-place config editors, auth-assist, and first-run auto-launch.
 # Calls into lib/ai-common.sh (provider_ready, discover_models, conf_*,
-# render_options_conf, key storage); cmd_setup itself stays in bin/git-ai.
+# render_options_conf, key storage); cmd_setup itself stays in bin/git-wax.
 
 # Expand a wizard provider token into the concrete runnable provider(s) it
 # stands for: `vertex` covers both internal vertex providers; everything else
@@ -149,7 +149,7 @@ _setup_provider_label() {
 _setup_status_table() {
   local p reason
   printf 'Detected providers:\n\n'
-  for p in "${GIT_AI_PROVIDERS[@]}"; do
+  for p in "${GIT_WAX_PROVIDERS[@]}"; do
     if reason=$(provider_ready "$p" 2>&1 1>/dev/null); then
       _SETUP_READY_CACHE+="$p=ready"$'\n'
       printf '  [ready]  %s\n' "$(provider_display_name "$p")"
@@ -163,7 +163,7 @@ _setup_status_table() {
 
 # True when the wizard should drive selections through fzf.
 _setup_has_fzf() {
-  command -v fzf >/dev/null 2>&1 && [[ -z "${GIT_AI_NO_FZF:-}" ]]
+  command -v fzf >/dev/null 2>&1 && [[ -z "${GIT_WAX_NO_FZF:-}" ]]
 }
 
 # Shared fzf look-and-feel, so the provider, model, and project pickers don't
@@ -175,9 +175,9 @@ SETUP_FZF_OPTS=(--height=40% --reverse --cycle --border --no-sort --tiebreak=ind
 # Prints chosen provider tokens, one per line.
 _setup_pick_providers() {
   local p line
-  _setup_warm_ready "${GIT_AI_PROVIDERS[@]}"
+  _setup_warm_ready "${GIT_WAX_PROVIDERS[@]}"
   if _setup_has_fzf; then
-    for p in "${GIT_AI_PROVIDERS[@]}"; do
+    for p in "${GIT_WAX_PROVIDERS[@]}"; do
       printf '%s|%s\n' "$p" "$(_setup_provider_label "$p")"
     done | env -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE \
       fzf --multi --delimiter='|' --with-nth=2 "${SETUP_FZF_OPTS[@]}" \
@@ -189,7 +189,7 @@ _setup_pick_providers() {
 
   # Numbered fallback.
   local i=1
-  for p in "${GIT_AI_PROVIDERS[@]}"; do
+  for p in "${GIT_WAX_PROVIDERS[@]}"; do
     printf '  %d) %s\n' "$i" "$(_setup_provider_label "$p")" >&2
     i=$((i + 1))
   done
@@ -197,8 +197,8 @@ _setup_pick_providers() {
   local n
   for n in $line; do
     [[ "$n" =~ ^[0-9]+$ ]] || continue
-    ((n >= 1 && n <= ${#GIT_AI_PROVIDERS[@]})) || continue
-    printf '%s\n' "${GIT_AI_PROVIDERS[$((n - 1))]}"
+    ((n >= 1 && n <= ${#GIT_WAX_PROVIDERS[@]})) || continue
+    printf '%s\n' "${GIT_WAX_PROVIDERS[$((n - 1))]}"
   done
 }
 
@@ -391,9 +391,9 @@ maybe_first_run_setup() {
   [[ -n "$(get_last_provider "$tool" 2>/dev/null)" ]] && return 0
   # Interactive only; never in CI, pipes, or when opted out.
   [[ -t 0 && -t 1 ]] || return 0
-  [[ -z "${CI:-}" && -z "${GIT_AI_NO_SETUP:-}" ]] || return 0
+  [[ -z "${CI:-}" && -z "${GIT_WAX_NO_SETUP:-}" ]] || return 0
 
-  printf 'git-ai: no providers configured — launching setup (GIT_AI_NO_SETUP=1 to skip).\n' >&2
+  printf 'git-wax: no providers configured — launching setup (GIT_WAX_NO_SETUP=1 to skip).\n' >&2
   cmd_setup
   mkdir -p "$(dirname "$sentinel")" 2>/dev/null || true
   : >"$sentinel" 2>/dev/null || true
@@ -451,7 +451,7 @@ _setup_choose_provider() {
 # auth-assist in setup-auth.sh, the Vertex AI project discovery/picker + vertex
 # auth-assist in setup-vertex.sh, and the shadow-install detection in
 # setup-shadow.sh (all kept under the repo's per-file line limit). Sourced here
-# so the full wizard surface is available whether bin/git-ai or a test sources
+# so the full wizard surface is available whether bin/git-wax or a test sources
 # setup.sh.
 # ---------------------------------------------------------------------------
 _source_dir _SETUP_DIR
@@ -636,7 +636,7 @@ _setup_fast_path() {
   printf '\n'
   _setup_edit_existing "$conf"
 
-  printf '\nWhen you have changes to commit:  git add -A && git-ai commit\n'
+  printf '\nWhen you have changes to commit:  git add -A && git-wax commit\n'
   return 0
 }
 
@@ -645,14 +645,14 @@ _setup_fast_path() {
 # nothing is ready, or the user declines it, falls back to manual selection.
 _setup_fresh() {
   local conf="$1"
-  printf 'Configure which LLM providers and models git-ai offers in its picker.\n\n'
+  printf 'Configure which LLM providers and models git-wax offers in its picker.\n\n'
 
-  # GIT_AI_NO_SETUP_FAST forces the full manual picker (used by tests and by
+  # GIT_WAX_NO_SETUP_FAST forces the full manual picker (used by tests and by
   # power users who want every provider offered regardless of readiness).
-  if [[ -z "${GIT_AI_NO_SETUP_FAST:-}" ]]; then
+  if [[ -z "${GIT_WAX_NO_SETUP_FAST:-}" ]]; then
     local -a ready=()
     local p
-    for p in "${GIT_AI_PROVIDERS[@]}"; do
+    for p in "${GIT_WAX_PROVIDERS[@]}"; do
       if provider_ready "$p" 2>/dev/null; then
         ready+=("$p")
       elif [[ "$p" == vertex ]] && _vertex_has_auth ""; then
@@ -689,7 +689,7 @@ _setup_manual() {
   # wizard also auto-launches on first commit, where dying would fail the commit.
   if [[ ${#chosen[@]} -eq 0 ]]; then
     printf 'No providers selected — nothing written.\n'
-    printf 'Run "git-ai setup" whenever you are ready (GIT_AI_NO_SETUP=1 silences the prompt).\n'
+    printf 'Run "git-wax setup" whenever you are ready (GIT_WAX_NO_SETUP=1 silences the prompt).\n'
     return 0
   fi
 
@@ -731,6 +731,6 @@ _setup_manual() {
   # (The fast path differs: it chooses FOR the user, so it lands on the
   # overview as the consent moment.)
   printf '\nDone. Config saved at %s\n' "$conf"
-  printf 'Run "git-ai setup" again anytime to add providers or change models.\n'
-  printf '\nWhen you have changes to commit:  git add -A && git-ai commit\n'
+  printf 'Run "git-wax setup" again anytime to add providers or change models.\n'
+  printf '\nWhen you have changes to commit:  git add -A && git-wax commit\n'
 }
