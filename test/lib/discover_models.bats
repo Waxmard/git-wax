@@ -362,3 +362,36 @@ JSON
   run cat "${CACHE}/vertex-gemini.list"
   assert_output "gemini-helium"
 }
+
+@test "discover_models: a leftover CLI list does not hide newer models.dev models" {
+  resolve_api_key() { return 1; }
+  printf 'claude-sonnet-5-5\n' >"${CACHE}/claude-code.list"
+  touch -t 202001010000 "${CACHE}/claude-code.list"
+  stub_curl_fail
+  run discover_models claude-code --refresh
+  assert_success
+  assert_output "claude-sonnet-5-5"
+
+  cat >"${CACHE}/_modelsdev.json" <<'JSON'
+{"anthropic":{"models":{"claude-sonnet-5-6":{}}}}
+JSON
+  run discover_models claude-code --refresh
+  assert_success
+  assert_output "claude-sonnet-5-6"
+}
+
+@test "discover_models: --refresh downloads models.dev again inside the TTL" {
+  resolve_api_key() { return 1; }
+  printf '{"anthropic":{"models":{"claude-old":{}}}}\n' >"${CACHE}/_modelsdev.json"
+  touch -t 202001010000 "${CACHE}/_modelsdev.json"
+  export GIT_WAX_MODELS_TTL_MIN=99999999
+  write_stub "${STUB}/curl" <<'EOF'
+#!/bin/sh
+while [ "$1" != "-o" ]; do shift; done
+printf '{"anthropic":{"models":{"claude-new":{}}}}\n' >"$2"
+EOF
+  run discover_models claude-code
+  assert_output "claude-old"
+  run discover_models claude-code --refresh
+  assert_output "claude-new"
+}

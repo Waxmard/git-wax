@@ -29,7 +29,7 @@ There is **no hardcoded catalog** — lists come from each provider's own API so
 
 Resolution order is authed API → stale cache → keyless `models.dev/api.json` (never written to the provider cache) → free-text entry, which is what lets a provider with no credentials still populate a picker. Notable per-provider behaviour:
 
-- `claude-code` / `codex` have no list endpoint and borrow the matching API's catalog.
+- `claude-code` / `codex` have no list endpoint and borrow the matching API's catalog. Without that key their saved list can never refresh, so for these two models.dev comes before the stale cache.
 - `antigravity` uses `agy models`, the only source for its effort-suffixed ids, and therefore has no models.dev mapping to fall back to.
 - Vertex reads Model Garden with a gcloud token, filtered to text-generation models.
 

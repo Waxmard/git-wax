@@ -30,9 +30,11 @@ _models_cache_path() {
 # discover_models PROVIDER [--refresh]
 # Print discovered model IDs (one per line). Serves a fresh on-disk cache when
 # present, otherwise fetches, caches, and prints. On a fetch failure, serves a
-# stale cache if one exists. Empty output + non-zero return when nothing can be
-# discovered, so callers know to rely on free-text entry. TTL in minutes via
-# GIT_WAX_MODELS_TTL_MIN (default 1440 = 24h); --refresh forces a re-fetch.
+# stale cache, then models.dev; claude-code and codex try models.dev first,
+# since without an API key their cache can never refresh. Empty output + non-zero
+# return when nothing can be discovered, so callers know to rely on free-text
+# entry. TTL in minutes via GIT_WAX_MODELS_TTL_MIN (default 1440 = 24h);
+# --refresh forces a re-fetch.
 discover_models() {
   local provider="$1" refresh="${2:-}"
   local cache ttl="${GIT_WAX_MODELS_TTL_MIN:-1440}"
@@ -58,14 +60,19 @@ discover_models() {
     return 0
   fi
 
-  [[ -s "$cache" ]] && { printf '%s\n' "$(<"$cache")"; return 0; }
+  case $provider in
+    claude-code | codex) ;;
+    *) [[ -s "$cache" ]] && { printf '%s\n' "$(<"$cache")"; return 0; } ;;
+  esac
 
-  fetched=$(_fetch_models_modelsdev "$provider" 2>/dev/null)
+  fetched=$(_fetch_models_modelsdev "$provider" "$refresh" 2>/dev/null)
   if [[ -n "$fetched" ]]; then
     printf '%s\n' "$fetched"
     return 0
   fi
-  return 1
+
+  [[ -s "$cache" ]] || return 1
+  printf '%s\n' "$(<"$cache")"
 }
 
 # models.dev → git-wax family. Prints "MODELS_DEV_KEY<TAB>FAMILY_PREFIX"; the
@@ -87,13 +94,15 @@ _models_dev_key() {
 
 # Keyless model list from the public models.dev catalog (no auth). The whole
 # api.json is cached once (it covers every provider); per-call we extract the
-# mapped provider's models and filter to text-generation ids.
+# mapped provider's models and filter to text-generation ids. With --refresh, a
+# copy older than 5 minutes is downloaded again.
 _fetch_models_modelsdev() {
   local provider="$1" meta mdkey fam cache_json ttl tmp
   meta=$(_models_dev_key "$provider") || return 1
   IFS=$'\t' read -r mdkey fam <<<"$meta"
   cache_json="$(_models_cache_dir)/_modelsdev.json"
   ttl="${GIT_WAX_MODELS_TTL_MIN:-1440}"
+  [[ "${2:-}" != "--refresh" ]] || ttl=5
 
   if [[ ! -s "$cache_json" || -n "$(find "$cache_json" -mmin +"$ttl" 2>/dev/null)" ]]; then
     tmp=$(mktemp "${TMPDIR:-/tmp}/git-wax-md.XXXXXX") || return 1
