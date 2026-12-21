@@ -64,3 +64,12 @@ teardown() {
   assert_output --partial "Removed."
   assert_equal "$(cat "$NPM_RMLOG")" "RM:@waxmard/git-wax"
 }
+
+@test "_setup_check_shadow: stays silent when the npm copy is the one running" {
+  mkdir -p "$NPM_GROOT/@waxmard"
+  ln -s "$REPO_ROOT" "$NPM_GROOT/@waxmard/git-wax"
+  PATH="$TEST_DIR/bin:$PATH" run _setup_check_shadow <<<"y"
+  assert_success
+  assert_output ""
+  [ ! -f "$NPM_RMLOG" ]
+}

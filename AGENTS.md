@@ -43,7 +43,7 @@ git-wax pr codex --base main [--fresh]
 | `python/git_ai/prompts/*.txt` | Runtime prompts. The six `pr-*.txt` are generated from `prompts/src/`. |
 | `prompts/src/`, `scripts/` | Prompt templates + the build/check and line-limit gates. |
 
-Keep command logic in `bin/git-wax` and reusable helpers in `lib/`. Everything loads through the `lib/ai-common.sh` umbrella — tests and `bin/git-wax` source only that file, so a new helper file must be sourced from an umbrella, not imported directly.
+Keep command logic in `bin/git-wax` and reusable helpers in `lib/`. `bin/git-wax` sources two umbrellas, `lib/ai-common.sh` and `lib/setup.sh`; source a new helper file from one of them, not from `bin/git-wax`. The exception is a file holding one whole subcommand (`lib/pull-all.sh`), which `bin/git-wax` sources directly.
 
 ## Contracts that bite from anywhere
 
