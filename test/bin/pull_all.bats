@@ -57,11 +57,12 @@ pull_all() { cmd_pull_all | sed $'s/\x1b\\[[0-9;]*m//g'; }
   assert_line "d-gone-unmerged (br-d-gone-unmerged) — remote branch deleted"
   assert_line "e-ahead (br-e-ahead) — up to date"
   assert_line "f-merged (br-f-merged -> main) merged, switching — +2 commits"
-  assert_line "h-empty (feat-empty -> main) — +2 commits"
+  assert_line "h-empty (feat-empty) — local only, not pulled"
   refute_output --partial "Failed"
   [ "$(git -C a-local branch --show-current)" = feat-local ]
   [ "$(git -C d-gone-unmerged branch --show-current)" = br-d-gone-unmerged ]
   [ "$(git -C e-ahead branch --show-current)" = br-e-ahead ]
+  [ "$(git -C h-empty branch --show-current)" = feat-empty ]
   [ "$(git -C c-gone-merged branch --format='%(refname:short)')" = main ]
   git -C f-merged show-ref --verify --quiet refs/heads/br-f-merged
 }

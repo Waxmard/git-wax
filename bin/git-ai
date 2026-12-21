@@ -518,14 +518,14 @@ cmd_pull_all() {
       esac
     fi
     switch=no
-    if [[ -n "$def" && "$br" != "$def" ]]; then
+    if [[ "$state" != local && -n "$def" && "$br" != "$def" ]]; then
       base="$def"
       git -C "$repo" rev-parse --verify --quiet "origin/${def}^{commit}" >/dev/null && base="origin/$def"
       if ! _pull_all_merged "$repo" "$base"; then
         [[ "$state" == gone ]] && _pull_all_ask switch_mode "Switch $name ($br -> $def) and pull?" && switch=yes
       elif [[ "$state" == tracked || "$state" == gone ]]; then
         switch=auto
-      elif _pull_all_ask switch_mode "Switch $name (${br:-detached} -> $def) and pull?"; then
+      elif _pull_all_ask switch_mode "Switch $name (detached -> $def) and pull?"; then
         switch=yes
       fi
     fi
