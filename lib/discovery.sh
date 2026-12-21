@@ -29,12 +29,12 @@ _models_cache_path() {
 
 # discover_models PROVIDER [--refresh]
 # Print discovered model IDs (one per line). Serves a fresh on-disk cache when
-# present, otherwise fetches, caches, and prints. On a fetch failure, serves a
-# stale cache, then models.dev; claude-code and codex try models.dev first,
-# since without an API key their cache can never refresh. Empty output + non-zero
-# return when nothing can be discovered, so callers know to rely on free-text
-# entry. TTL in minutes via GIT_WAX_MODELS_TTL_MIN (default 1440 = 24h);
-# --refresh forces a re-fetch.
+# present, otherwise fetches, caches, and prints. On a fetch failure, serves
+# models.dev, then a stale cache; Vertex tries its stale cache first, since
+# models.dev maps it to the public Google and Anthropic lists, not Vertex's.
+# Empty output + non-zero return when nothing can be discovered, so callers know
+# to rely on free-text entry. TTL in minutes via GIT_WAX_MODELS_TTL_MIN (default
+# 1440 = 24h); --refresh forces a re-fetch.
 discover_models() {
   local provider="$1" refresh="${2:-}"
   local cache ttl="${GIT_WAX_MODELS_TTL_MIN:-1440}"
@@ -60,10 +60,10 @@ discover_models() {
     return 0
   fi
 
-  case $provider in
-    claude-code | codex) ;;
-    *) [[ -s "$cache" ]] && { printf '%s\n' "$(<"$cache")"; return 0; } ;;
-  esac
+  if [[ "$provider" == vertex-* && -s "$cache" ]]; then
+    printf '%s\n' "$(<"$cache")"
+    return 0
+  fi
 
   fetched=$(_fetch_models_modelsdev "$provider" "$refresh" 2>/dev/null)
   if [[ -n "$fetched" ]]; then

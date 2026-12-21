@@ -25,13 +25,13 @@ Per-provider notes worth knowing before editing:
 
 ## Model discovery (`discovery.sh`)
 
-There is **no hardcoded catalog** — lists come from each provider's own API so new models appear without a git-wax release. `discover_models PROVIDER [--refresh]` serves a disk cache (`$XDG_CONFIG_HOME/git-wax/models-cache/<provider>.list`, TTL via `GIT_WAX_MODELS_TTL_MIN`, default 24h), else fetches and caches, else serves a stale cache on failure.
+There is **no hardcoded catalog** — lists come from each provider's own API so new models appear without a git-wax release. `discover_models PROVIDER [--refresh]` serves a disk cache (`$XDG_CONFIG_HOME/git-wax/models-cache/<provider>.list`, TTL via `GIT_WAX_MODELS_TTL_MIN`, default 24h), else fetches and caches, else falls back as below.
 
-Resolution order is authed API → stale cache → keyless `models.dev/api.json` (never written to the provider cache) → free-text entry, which is what lets a provider with no credentials still populate a picker. Notable per-provider behaviour:
+Resolution order is authed API → keyless `models.dev/api.json` (never written to the provider cache) → stale cache → free-text entry, which is what lets a provider with no credentials still populate a picker. Notable per-provider behaviour:
 
-- `claude-code` / `codex` have no list endpoint and borrow the matching API's catalog. Without that key their saved list can never refresh, so for these two models.dev comes before the stale cache.
+- `claude-code` / `codex` have no list endpoint and borrow the matching API's catalog.
 - `antigravity` uses `agy models`, the only source for its effort-suffixed ids, and therefore has no models.dev mapping to fall back to.
-- Vertex reads Model Garden with a gcloud token, filtered to text-generation models.
+- Vertex reads Model Garden with a gcloud token, filtered to text-generation models. Its stale cache comes before models.dev, which maps it to the public Google and Anthropic lists rather than Vertex's.
 
 Discovery is suggestions-only. `resolve_model` passes an explicit model through verbatim — the provider API is the real validator — falling back to the tool's last saved pick, then `recommended_model`. Discovery never picks a default: catalog order (models.dev is sorted reverse-lexically) says nothing about which id an account can use.
 
