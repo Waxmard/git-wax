@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return func(args)
     except (RuntimeError, ValueError, OSError) as exc:
-        sys.stderr.write(f"git-ai: {exc}\n")
+        sys.stderr.write(f"git-wax: {exc}\n")
         return 1
 
 

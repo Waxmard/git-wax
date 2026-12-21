@@ -6,7 +6,7 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
 }
 
 teardown() {

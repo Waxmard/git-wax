@@ -6,7 +6,7 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
 
   # Stub run_provider so cmd_commit / cmd_pr are exercised without hitting a real LLM.
   # Mirrors the real side effect of writing to choice history on success.

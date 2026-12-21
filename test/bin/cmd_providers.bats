@@ -6,7 +6,7 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
 }
 
 teardown() {
@@ -21,9 +21,9 @@ teardown() {
   assert_line --index 0 "codex|Codex CLI"
 }
 
-@test "git-ai: resolves lib/ when invoked through a symlink" {
-  ln -s "${REPO_ROOT}/bin/git-ai" "$TEST_REPO/git-ai-link"
-  run "$TEST_REPO/git-ai-link" providers commit
+@test "git-wax: resolves lib/ when invoked through a symlink" {
+  ln -s "${REPO_ROOT}/bin/git-wax" "$TEST_REPO/git-wax-link"
+  run "$TEST_REPO/git-wax-link" providers commit
   assert_success
   assert_line --partial "|"
 }

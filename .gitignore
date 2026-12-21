@@ -9,7 +9,5 @@ __pycache__/
 .pytest_cache/
 .dmypy.json
 dist/
-# Build output: bin/ + lib/ copied into the package by _build_backend.py
-python/git_ai/_sh/
 build/
 .verify/

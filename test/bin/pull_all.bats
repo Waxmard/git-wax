@@ -6,7 +6,7 @@ setup() {
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
   WORK="$(mktemp -d)"
   cd "$WORK"
   {
@@ -57,11 +57,12 @@ pull_all() { cmd_pull_all | sed $'s/\x1b\\[[0-9;]*m//g'; }
   assert_line "d-gone-unmerged (br-d-gone-unmerged) — remote branch deleted"
   assert_line "e-ahead (br-e-ahead) — up to date"
   assert_line "f-merged (br-f-merged -> main) merged, switching — +2 commits"
-  assert_line "h-empty (feat-empty -> main) — +2 commits"
+  assert_line "h-empty (feat-empty) — local only, not pulled"
   refute_output --partial "Failed"
   [ "$(git -C a-local branch --show-current)" = feat-local ]
   [ "$(git -C d-gone-unmerged branch --show-current)" = br-d-gone-unmerged ]
   [ "$(git -C e-ahead branch --show-current)" = br-e-ahead ]
+  [ "$(git -C h-empty branch --show-current)" = feat-empty ]
   [ "$(git -C c-gone-merged branch --format='%(refname:short)')" = main ]
   git -C f-merged show-ref --verify --quiet refs/heads/br-f-merged
 }
@@ -76,8 +77,8 @@ pull_all() { cmd_pull_all | sed $'s/\x1b\\[[0-9;]*m//g'; }
   [ "$(git -C h-empty branch --show-current)" = feat-empty ]
 }
 
-@test "pull-all: git-ai.pullIgnore skips a repo" {
-  git -C e-ahead config git-ai.pullIgnore true
+@test "pull-all: git-wax.pullIgnore skips a repo" {
+  git -C e-ahead config git-wax.pullIgnore true
   run pull_all </dev/null
   refute_output --partial "e-ahead"
 }
@@ -89,8 +90,8 @@ pull_all() { cmd_pull_all | sed $'s/\x1b\\[[0-9;]*m//g'; }
   assert_line "    e-ahead (br-e-ahead)"
 }
 
-@test "pull-all: git-ai.pullCmd replaces the fast-forward" {
-  git -C e-ahead config git-ai.pullCmd 'touch ran'
+@test "pull-all: git-wax.pullCmd replaces the fast-forward" {
+  git -C e-ahead config git-wax.pullCmd 'touch ran'
   run pull_all </dev/null
   assert_line "e-ahead (br-e-ahead) — up to date"
   [ -f e-ahead/ran ]
@@ -111,5 +112,5 @@ pull_all() { cmd_pull_all | sed $'s/\x1b\\[[0-9;]*m//g'; }
 @test "pull-all: rejects a non-numeric depth" {
   run cmd_pull_all abc
   assert_failure
-  assert_output --partial "usage: git-ai pull-all [depth]"
+  assert_output --partial "usage: git-wax pull-all [depth]"
 }

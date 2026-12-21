@@ -6,7 +6,7 @@ pre-commit:
       run: make lint
 
     line-limit:
-      glob: "{bin/git-ai,bin/aigit,lib/*.sh,python/git_ai/*.py,scripts/*.sh,scripts/*.py}"
+      glob: "{bin/git-wax,lib/*.sh,python/git_ai/*.py,scripts/*.sh,scripts/*.py}"
       run: bash scripts/check-line-limit.sh {staged_files}
 
     doc-budgets:
@@ -19,12 +19,13 @@ pre-commit:
 
     bats:
       glob: "{bin/*,lib/*.sh,test/bin/**,test/lib/**,Makefile}"
-      run: make test
+      run: unset $(git rev-parse --local-env-vars) && make test
 
     python:
       glob: "{python/**/*.py,test/python/*.py,test/python/**/*.py,pyproject.toml}"
       run: |
         set -e
+        unset $(git rev-parse --local-env-vars)
         make py-format
         make py-lint
         uv run dmypy run -- python/git_ai test/python

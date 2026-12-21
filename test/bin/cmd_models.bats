@@ -6,7 +6,7 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
 
   # Model lists come from live discovery now; block the network and seed each
   # provider's cache so cmd_models returns deterministic, offline results.
@@ -17,7 +17,7 @@ setup() {
     printf '#!/bin/sh\nexit 1\n' | write_stub "${STUB}/${c}"
   done
   export PATH="${STUB}:${PATH}"
-  local cache="${XDG_CONFIG_HOME}/git-ai/models-cache"
+  local cache="${XDG_CONFIG_HOME}/git-wax/models-cache"
   mkdir -p "$cache"
   printf 'claude-haiku-4-5-20251001\nclaude-opus-4-6\n' >"${cache}/claude-code.list"
 }

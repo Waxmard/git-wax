@@ -31,11 +31,11 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
   export XDG_CONFIG_HOME="$(mktemp -d)"
   export PATH="${STUB_DIR}:${PATH}"
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
-  cp -R "$CACHE_TPL" "${XDG_CONFIG_HOME}/git-ai/models-cache"
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
+  cp -R "$CACHE_TPL" "${XDG_CONFIG_HOME}/git-wax/models-cache"
 }
 
 teardown() {

@@ -10,7 +10,7 @@ Takes a tool name (`commit` or `pr`) plus prompt and input, and emits the model'
 
 A provider token may be profile-qualified (`base@profile`): dispatch on the base, but look up account/project config under the full token, which is the config section name.
 
-**Adding an OpenAI-compatible bearer-auth provider**: `openai-api` is the only bearer-auth provider. Another one means a new `case` arm wherever `openai-api` appears (`git grep openai-api lib/`), plus a `GIT_AI_PROVIDERS` entry, the `README.md` provider table and a `recommended-models.conf` family line. A `case` pattern can't be built from an expanded variable (a `|` inside `$var` is one literal alternative, not alternation), so the arg loops in `bin/git-ai` call `provider_is_valid` instead of listing tokens.
+**Adding an OpenAI-compatible bearer-auth provider**: `openai-api` is the only bearer-auth provider. Another one means a new `case` arm wherever `openai-api` appears (`git grep openai-api lib/`), plus a `GIT_WAX_PROVIDERS` entry, the `README.md` provider table and a `recommended-models.conf` family line. A `case` pattern can't be built from an expanded variable (a `|` inside `$var` is one literal alternative, not alternation), so the arg loops in `bin/git-wax` call `provider_is_valid` instead of listing tokens.
 
 Per-provider notes worth knowing before editing:
 
@@ -25,7 +25,7 @@ Per-provider notes worth knowing before editing:
 
 ## Model discovery (`discovery.sh`)
 
-There is **no hardcoded catalog** — lists come from each provider's own API so new models appear without a git-ai release. `discover_models PROVIDER [--refresh]` serves a disk cache (`$XDG_CONFIG_HOME/git-ai/models-cache/<provider>.list`, TTL via `GIT_AI_MODELS_TTL_MIN`, default 24h), else fetches and caches, else serves a stale cache on failure.
+There is **no hardcoded catalog** — lists come from each provider's own API so new models appear without a git-wax release. `discover_models PROVIDER [--refresh]` serves a disk cache (`$XDG_CONFIG_HOME/git-wax/models-cache/<provider>.list`, TTL via `GIT_WAX_MODELS_TTL_MIN`, default 24h), else fetches and caches, else serves a stale cache on failure.
 
 Resolution order is authed API → stale cache → keyless `models.dev/api.json` (never written to the provider cache) → free-text entry, which is what lets a provider with no credentials still populate a picker. Notable per-provider behaviour:
 
@@ -45,16 +45,16 @@ Vertex models are pinned **per project** in `[vertex-<family>@<project>]` sectio
 
 ## Setup wizard (`setup*.sh`)
 
-`cmd_setup` in `bin/git-ai` is a thin dispatcher; everything else is `_setup_*` here. The flow branches on whether `options.conf` already exists.
+`cmd_setup` in `bin/git-wax` is a thin dispatcher; everything else is `_setup_*` here. The flow branches on whether `options.conf` already exists.
 
 **No config → `_setup_fresh`** probes `provider_ready` across providers to build the ready set, then either:
 
-- **`_setup_fast_path`** (ready set non-empty, `GIT_AI_NO_SETUP_FAST` unset) — zero questions: enable every ready provider with its `recommended_model` pin, seed the per-repo default, land on the config overview.
-- **`_setup_manual`** — status table, then provider and model pickers (fzf, or numbered when `GIT_AI_NO_FZF` is set). Recommended ids come **pre-marked** so a bare Enter accepts them; a sentinel row takes a custom id.
+- **`_setup_fast_path`** (ready set non-empty, `GIT_WAX_NO_SETUP_FAST` unset) — zero questions: enable every ready provider with its `recommended_model` pin, seed the per-repo default, land on the config overview.
+- **`_setup_manual`** — status table, then provider and model pickers (fzf, or numbered when `GIT_WAX_NO_FZF` is set). Recommended ids come **pre-marked** so a bare Enter accepts them; a sentinel row takes a custom id.
 
-`setup-shadow.sh` detects a second git-ai installed through a package manager (npm global, pipx, `uv tool`) and offers to remove it, since the shadowing copy is what `PATH` actually runs. It acts only on installs attributable to a package manager, and skips the pip vectors when *this* copy is the pip install (bundled Bash under `_sh/`) rather than nagging it to uninstall itself.
+`setup-shadow.sh` detects a second git-wax installed as an npm global and offers to remove it, since the shadowing copy is what `PATH` actually runs.
 
-Backing out of the provider pick returns cleanly with nothing written rather than dying — the wizard also auto-launches from `cmd_commit`/`cmd_pr` via `maybe_first_run_setup`, where dying would fail that commit. Auto-launch is gated off by `CI`, `GIT_AI_NO_SETUP`, and a non-tty stdin/stdout, and only ever reaches the fresh flow.
+Backing out of the provider pick returns cleanly with nothing written rather than dying — the wizard also auto-launches from `cmd_commit`/`cmd_pr` via `maybe_first_run_setup`, where dying would fail that commit. Auto-launch is gated off by `CI`, `GIT_WAX_NO_SETUP`, and a non-tty stdin/stdout, and only ever reaches the fresh flow.
 
 **Config exists → `_setup_edit_existing`** prints a summary plus an edit menu. Edits go through the surgical `conf_*` editors (`conf_add_section`, `conf_set_section_models`, `conf_set_section_setting`, …) and touch only the targeted section, so comments and vertex settings survive.
 
@@ -76,10 +76,10 @@ The wizard hides the internal `vertex-gemini` / `vertex-anthropic` split, routin
 
 ### Auth-assist
 
-`_setup_ensure_auth` prompts for API keys after selection and checks each pasted key against the provider's models endpoint (`_setup_probe_key`: 0 accepted, 1 rejected, 2 indeterminate for no curl / offline / an unexpected status; `GIT_AI_NO_KEY_PROBE=1` skips the probe entirely, returning 2). `_setup_prompt_api_key` treats indeterminate the same as rejected — both ask "Save it anyway?" before writing anything, since an unverifiable key and a corrupted paste look identical here and neither should land in the keychain silently. Confirmed keys store to the keychain (`store_api_key`) or the shell rc (`persist_key_to_rc`, plaintext — warn the user). CLI providers get an install hint instead. Vertex gets `_setup_vertex_assist`: ADC login, then `project` / `region` / `account`, with the project recorded and normalized so models already on the base sections land in it rather than being stranded.
+`_setup_ensure_auth` prompts for API keys after selection and checks each pasted key against the provider's models endpoint (`_setup_probe_key`: 0 accepted, 1 rejected, 2 indeterminate for no curl / offline / an unexpected status; `GIT_WAX_NO_KEY_PROBE=1` skips the probe entirely, returning 2). `_setup_prompt_api_key` treats indeterminate the same as rejected — both ask "Save it anyway?" before writing anything, since an unverifiable key and a corrupted paste look identical here and neither should land in the keychain silently. Confirmed keys store to the keychain (`store_api_key`) or the shell rc (`persist_key_to_rc`, plaintext — warn the user). CLI providers get an install hint instead. Vertex gets `_setup_vertex_assist`: ADC login, then `project` / `region` / `account`, with the project recorded and normalized so models already on the base sections land in it rather than being stranded.
 
 **Every interactive wizard prompt goes through `_setup_read VAR PROMPT [silent]`** (`setup.sh`), never a bare `read -rp`.
 
 The clipboard fallback in `_setup_prompt_api_key` fires **only** on an empty capture. A real capture must never consult the clipboard, or an unrelated clipboard value could be stored in place of the user's key (pinned by a test).
 
-Recommended ids are **data, not code**: `recommended-models.conf` (`family = model-id`, resolved via `GIT_AI_PKG_DIR`) with `recommended_model()` mapping provider → family. Bumping one is a routine data change.
+Recommended ids are **data, not code**: `recommended-models.conf` (`family = model-id`, resolved via `GIT_WAX_PKG_DIR`) with `recommended_model()` mapping provider → family. Bumping one is a routine data change.

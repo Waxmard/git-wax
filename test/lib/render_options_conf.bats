@@ -59,8 +59,8 @@ EOF
 }
 
 @test "render_options_conf: output round-trips through parse_user_options" {
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
-  render_options_conf >"${XDG_CONFIG_HOME}/git-ai/options.conf" <<'EOF'
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
+  render_options_conf >"${XDG_CONFIG_HOME}/git-wax/options.conf" <<'EOF'
 claude-code:claude-sonnet-4-6
 claude-code:claude-opus-4-6
 gemini-api:gemini-3.1-pro-preview

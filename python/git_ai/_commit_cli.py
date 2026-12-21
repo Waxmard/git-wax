@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI bridge for the shell `git-ai commit` path."""
+"""CLI bridge for the shell `git-wax commit` path."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "format":
             _emit_formatted_commit(sys.stdin.read(), args.note_file)
     except (RuntimeError, ValueError, OSError) as exc:
-        sys.stderr.write(f"git-ai: {exc}\n")
+        sys.stderr.write(f"git-wax: {exc}\n")
         return 1
     return 0
 

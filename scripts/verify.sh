@@ -1,13 +1,13 @@
 #!/bin/bash
-# verify.sh - sandbox for driving git-ai in a real terminal.
-# Used by .agents/skills/verify-git-ai/SKILL.md.
+# verify.sh - sandbox for driving git-wax in a real terminal.
+# Used by .agents/skills/verify-git-wax/SKILL.md.
 #
 # Usage: scripts/verify.sh up | down | type TEXT [KEY...] | key KEY... | screen | wait TEXT [SECONDS] | shot NAME
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 state="$root/.verify"
-LABEL=verify-git-ai
+LABEL=verify-git-wax
 BOUNDS='[0.02,0.05,0.96,0.85]'
 SANDBOX='' EVIDENCE='' GITDIR='' SESSION='' BLOCK='' LAYER=''
 target=()
@@ -33,7 +33,7 @@ screen() {
 }
 
 # up
-# Open a float in the caller's Rex window whose git-ai is this working tree and whose config is a
+# Open a float in the caller's Rex window whose git-wax is this working tree and whose config is a
 # throwaway copy of the user's options.conf. Backs up this repo's saved PR
 # draft state so `down` can put it back.
 cmd_up() {
@@ -43,9 +43,9 @@ cmd_up() {
   [[ -n "${REX_BLOCK:-}" ]] || die 'Run inside a Rex pane: REX_BLOCK is not set'
   local sandbox src gitdir evidence f view session window request created layer block size
   sandbox=$(mktemp -d)
-  src="${XDG_CONFIG_HOME:-$HOME/.config}/git-ai/options.conf"
-  mkdir -p "$sandbox/git-ai" "$sandbox/git-state"
-  [[ ! -f "$src" ]] || cp "$src" "$sandbox/git-ai/options.conf"
+  src="${XDG_CONFIG_HOME:-$HOME/.config}/git-wax/options.conf"
+  mkdir -p "$sandbox/git-wax" "$sandbox/git-state"
+  [[ ! -f "$src" ]] || cp "$src" "$sandbox/git-wax/options.conf"
   gitdir=$(git -C "$root" rev-parse --absolute-git-dir)
   for f in "$gitdir"/pr-*; do
     [[ -e "$f" ]] && cp -Rp "$f" "$sandbox/git-state/"

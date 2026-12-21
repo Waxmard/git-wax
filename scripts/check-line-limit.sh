@@ -10,15 +10,15 @@
 #   scripts/check-line-limit.sh            # scan the repo source set (CI)
 #   scripts/check-line-limit.sh FILE...    # check only the given files (lefthook)
 #
-# Override the cap with GIT_AI_LINE_LIMIT (default 800).
+# Override the cap with GIT_WAX_LINE_LIMIT (default 800).
 set -euo pipefail
 
-LIMIT="${GIT_AI_LINE_LIMIT:-800}"
+LIMIT="${GIT_WAX_LINE_LIMIT:-800}"
 
 # Is PATH one of the source files this check governs?
 is_source() {
   case "$1" in
-    bin/git-ai | bin/aigit) return 0 ;;
+    bin/git-wax) return 0 ;;
     lib/*.sh) return 0 ;;
     python/git_ai/*.py) return 0 ;;
     scripts/*.sh | scripts/*.py) return 0 ;;
@@ -29,7 +29,7 @@ is_source() {
 # The full governed set, for the no-argument (CI) scan.
 collect_default() {
   shopt -s nullglob
-  printf '%s\n' bin/git-ai bin/aigit lib/*.sh python/git_ai/*.py scripts/*.sh scripts/*.py
+  printf '%s\n' bin/git-wax lib/*.sh python/git_ai/*.py scripts/*.sh scripts/*.py
 }
 
 files=()

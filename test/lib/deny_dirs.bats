@@ -8,8 +8,8 @@ setup() {
   source "${REPO_ROOT}/lib/ai-common.sh"
   source "${REPO_ROOT}/lib/setup.sh"
   export XDG_CONFIG_HOME="$(mktemp -d)"
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
-  CONF="${XDG_CONFIG_HOME}/git-ai/options.conf"
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
+  CONF="${XDG_CONFIG_HOME}/git-wax/options.conf"
   REPO_P="$(pwd -P)"
 }
 

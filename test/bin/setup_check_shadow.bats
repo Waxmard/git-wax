@@ -1,12 +1,12 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-GIT_AI="${REPO_ROOT}/bin/git-ai"
+GIT_AI="${REPO_ROOT}/bin/git-wax"
 
 setup() {
   load_bats_libs
   TEST_DIR="$(mktemp -d)"
-  # Sourcing bin/git-ai defines its functions without running dispatch.
+  # Sourcing bin/git-wax defines its functions without running dispatch.
   source "$GIT_AI"
 
   # Stub npm so the helper sees a controllable "global" install. The stub
@@ -37,73 +37,30 @@ teardown() {
 }
 
 @test "_setup_check_shadow: no-ops when the npm package is not installed" {
-  # groot has no @waxmard/git-ai dir → nothing to offer.
+  # groot has no @waxmard/git-wax dir → nothing to offer.
   PATH="$TEST_DIR/bin:$PATH" run _setup_check_shadow
   assert_success
   assert_output ""
 }
 
 @test "_setup_check_shadow: warns but does not remove when declined" {
-  mkdir -p "$NPM_GROOT/@waxmard/git-ai"
+  mkdir -p "$NPM_GROOT/@waxmard/git-wax"
   PATH="$TEST_DIR/bin:$PATH" run _setup_check_shadow <<<"n"
   assert_success
-  assert_output --partial "an npm-global git-ai is also installed"
+  assert_output --partial "an npm-global git-wax is also installed"
   assert_output --partial "Left as-is"
   [ ! -f "$NPM_RMLOG" ]
 }
 
 @test "_setup_check_shadow: flags PATH shadow and removes when accepted" {
-  mkdir -p "$NPM_GROOT/@waxmard/git-ai"
-  # Make the npm bin's git-ai what PATH resolves → shadow note fires.
+  mkdir -p "$NPM_GROOT/@waxmard/git-wax"
+  # Make the npm bin's git-wax what PATH resolves → shadow note fires.
   mkdir -p "$NPM_GPREFIX/bin"
-  printf '#!/bin/sh\n' >"$NPM_GPREFIX/bin/git-ai"
-  chmod +x "$NPM_GPREFIX/bin/git-ai"
+  printf '#!/bin/sh\n' >"$NPM_GPREFIX/bin/git-wax"
+  chmod +x "$NPM_GPREFIX/bin/git-wax"
   PATH="$NPM_GPREFIX/bin:$TEST_DIR/bin:$PATH" run _setup_check_shadow <<<"y"
   assert_success
   assert_output --partial "shadows this install on your PATH"
   assert_output --partial "Removed."
-  assert_equal "$(cat "$NPM_RMLOG")" "RM:@waxmard/git-ai"
-}
-
-# Stub a pipx/uv tool that reports waxmard-git-ai and records uninstalls. The
-# npm stub in $TEST_DIR/bin has no package, so only the pyx branch fires.
-_stub_pyx() {
-  local tool="$1"
-  export PYX_RMLOG="$TEST_DIR/pyx-rm.log"
-  write_stub "$TEST_DIR/bin/$tool" <<EOF
-#!/usr/bin/env bash
-case "\$1 \$2" in
-  "list --short") printf 'waxmard-git-ai 6.3.0\n' ;;
-  "tool list")    printf 'waxmard-git-ai v6.3.0\n' ;;
-  *uninstall*)    printf 'UNINSTALL:%s\n' "\${@: -1}" >>"\$PYX_RMLOG" ;;
-esac
-EOF
-}
-
-@test "_setup_check_shadow: no-ops when the pyx package is not installed" {
-  write_stub "$TEST_DIR/bin/uv" <<'EOF'
-#!/usr/bin/env bash
-:   # `uv tool list` prints nothing → no match
-EOF
-  PATH="$TEST_DIR/bin:$PATH" run _setup_check_shadow </dev/null
-  assert_success
-  assert_output ""
-}
-
-@test "_setup_check_shadow: detects a uv-tool git-ai and removes when accepted" {
-  _stub_pyx uv
-  PATH="$TEST_DIR/bin:$PATH" run _setup_check_shadow <<<"y"
-  assert_success
-  assert_output --partial "a uv-managed git-ai is also installed"
-  assert_output --partial "Removed."
-  assert_equal "$(cat "$PYX_RMLOG")" "UNINSTALL:waxmard-git-ai"
-}
-
-@test "_setup_check_shadow: detects a pipx git-ai but keeps it when declined" {
-  _stub_pyx pipx
-  PATH="$TEST_DIR/bin:$PATH" run _setup_check_shadow <<<"n"
-  assert_success
-  assert_output --partial "a pipx-managed git-ai is also installed"
-  assert_output --partial "Left as-is"
-  [ ! -f "$PYX_RMLOG" ]
+  assert_equal "$(cat "$NPM_RMLOG")" "RM:@waxmard/git-wax"
 }

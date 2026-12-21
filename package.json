@@ -1,5 +1,5 @@
 {
-  "name": "@waxmard/git-ai",
+  "name": "@waxmard/git-wax",
   "version": "7.2.0",
   "description": "Git workflow tools, mostly LLM-powered: generate commit messages and PR titles with Claude, Gemini, or Codex, and update every repo under a directory with pull-all",
   "keywords": [
@@ -15,12 +15,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Waxmard/git-ai.git"
+    "url": "git+https://github.com/Waxmard/git-wax.git"
   },
-  "homepage": "https://github.com/Waxmard/git-ai#readme",
+  "homepage": "https://github.com/Waxmard/git-wax#readme",
   "bin": {
-    "git-ai": "bin/git-ai",
-    "aigit": "bin/aigit"
+    "git-wax": "bin/git-wax"
   },
   "files": [
     "bin/",

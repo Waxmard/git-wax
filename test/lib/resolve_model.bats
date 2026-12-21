@@ -11,15 +11,15 @@ setup() {
   cd "$TEST_REPO"
   TEST_XDG="$(mktemp -d)"
   export XDG_CONFIG_HOME="$TEST_XDG"
-  export GIT_AI_RECOMMENDED_MODELS_FILE="${TEST_XDG}/rec.conf"
-  printf 'google = gemini-rec\n' >"$GIT_AI_RECOMMENDED_MODELS_FILE"
+  export GIT_WAX_RECOMMENDED_MODELS_FILE="${TEST_XDG}/rec.conf"
+  printf 'google = gemini-rec\n' >"$GIT_WAX_RECOMMENDED_MODELS_FILE"
   source "${REPO_ROOT}/lib/ai-common.sh"
 }
 
 teardown() {
   cd /tmp
   rm -rf "$TEST_REPO" "$TEST_XDG"
-  unset XDG_CONFIG_HOME GIT_AI_RECOMMENDED_MODELS_FILE
+  unset XDG_CONFIG_HOME GIT_WAX_RECOMMENDED_MODELS_FILE
 }
 
 # --- explicit model passes through verbatim ---
@@ -33,8 +33,8 @@ teardown() {
 # --- default (no explicit model) ---
 
 @test "resolve_model: default is the recommended model, not the first discovered" {
-  mkdir -p "${TEST_XDG}/git-ai/models-cache"
-  printf 'gemini-3.5-pro\n' >"${TEST_XDG}/git-ai/models-cache/gemini-api.list"
+  mkdir -p "${TEST_XDG}/git-wax/models-cache"
+  printf 'gemini-3.5-pro\n' >"${TEST_XDG}/git-wax/models-cache/gemini-api.list"
   run resolve_model "commit" "gemini-api" ""
   assert_success
   assert_output "gemini-rec"

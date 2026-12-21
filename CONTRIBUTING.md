@@ -1,6 +1,6 @@
-# Contributing to git-ai
+# Contributing to git-wax
 
-Thanks for helping improve git-ai. This guide covers local setup, the dev loop, and how changes get reviewed and released. For the architecture and module map, see the agent guides: [`lib/AGENTS.md`](lib/AGENTS.md) (Bash internals), [`python/AGENTS.md`](python/AGENTS.md) (package internals) and [`test/AGENTS.md`](test/AGENTS.md) (suites and gaps).
+Thanks for helping improve git-wax. This guide covers local setup, the dev loop, and how changes get reviewed and released. For the architecture and module map, see the agent guides: [`lib/AGENTS.md`](lib/AGENTS.md) (Bash internals), [`python/AGENTS.md`](python/AGENTS.md) (package internals) and [`test/AGENTS.md`](test/AGENTS.md) (suites and gaps).
 
 ## Prerequisites
 
@@ -8,11 +8,11 @@ Tool versions are pinned with [mise](https://mise.jdx.dev/) (`mise.toml`) — no
 
 ```bash
 mise install        # install the pinned toolchain (mise auto-activates on cd)
-make install        # symlink git-ai/aigit into ~/.local/bin (edits are live) + install hooks
+make install        # symlink git-wax into ~/.local/bin (edits are live) + install hooks
 make sync           # uv sync — install Python dev deps
 ```
 
-`make install` symlinks the scripts, so your edits to `bin/`, `lib/`, and `python/` take effect immediately — no reinstall between changes. If `which git-ai` doesn't resolve to `~/.local/bin/git-ai`, an older install is shadowing it on PATH; `make install` warns when it detects this, and `git-ai setup` offers to remove a stale `waxmard-git-ai` npm global.
+`make install` symlinks the scripts, so your edits to `bin/`, `lib/`, and `python/` take effect immediately — no reinstall between changes. If `which git-wax` doesn't resolve to `~/.local/bin/git-wax`, an older install is shadowing it on PATH; `make install` warns when it detects this, and `git-wax setup` offers to remove a stale `@waxmard/git-wax` npm global.
 
 ## Development commands
 
@@ -31,17 +31,16 @@ make py-type-check  # mypy python/git_ai test/python
 make py-test        # uv run pytest
 
 # Smoke tests (require a real provider CLI or API key)
-git-ai commit gemini-api      # After git add, generates commit message
-git-ai pr codex --base main   # Generates PR title/body against base branch
-git-ai pr codex --fresh       # Bypass per-branch PR cache
+git-wax commit gemini-api      # After git add, generates commit message
+git-wax pr codex --base main   # Generates PR title/body against base branch
+git-wax pr codex --fresh       # Bypass per-branch PR cache
 ```
 
 ## Project layout
 
-- **`bin/git-ai`** — the CLI entry point; all command logic lives here as shell functions.
-- **`bin/aigit`** — thin alias that execs `git-ai`.
+- **`bin/git-wax`** — the CLI entry point; command logic lives here as shell functions, except `pull-all` (`lib/pull-all.sh`).
 - **`lib/ai-common.sh`** — shared shell helpers: core helpers, plus the auth/discovery/config/provider split.
-- **`python/git_ai/`** — the provider-agnostic `waxmard-git-ai` Python package (prompt assembly, git helpers, PR cache). Zero LLM SDK dependencies. It also ships the pip-installable `git-ai` CLI: `_launcher.py` execs the bundled Bash, and the in-tree build backend (`_build_backend.py`) copies `bin/` + `lib/` into `git_ai/_sh/` at build time (so don't hand-edit `_sh/` — it's generated). See [`python/AGENTS.md`](python/AGENTS.md) for the full packaging flow.
+- **`python/git_ai/`** — the provider-agnostic `waxmard-git-ai` Python package (prompt assembly, git helpers, PR cache). Zero LLM SDK dependencies. The PyPI wheel is the library only; the CLI ships through npm and Homebrew. See [`python/AGENTS.md`](python/AGENTS.md) for package internals.
 - **`AGENTS.md`** — the agent guide at each level (root, `lib/`, `python/`, `test/`).
 - **`test/bin/`, `test/lib/`** — BATS tests. **`test/python/`** — pytest.
 
@@ -56,7 +55,7 @@ See [`lib/AGENTS.md`](lib/AGENTS.md) for the setup-wizard internals and [`python
 5. **Run the full local gate** (mirrors CI):
 
    ```bash
-   bash -n bin/git-ai bin/aigit lib/ai-common.sh   # shell syntax
+   bash -n bin/git-wax lib/ai-common.sh   # shell syntax
    shellcheck -x lib/*.sh && shellcheck -x bin/*   # shell lint
    npm test                                         # BATS
    uv run pytest                                    # pytest
@@ -74,4 +73,4 @@ See [`lib/AGENTS.md`](lib/AGENTS.md) for the setup-wizard internals and [`python
 
 ## Releases
 
-Releases are fully automated — **you do not tag or publish manually.** Day-to-day work merges into `dev`. When `dev` is promoted to `main`, release-please (which targets `main`) opens a release PR derived from the conventional commits; merging that PR tags the version, and the npm (`@waxmard/git-ai`) and PyPI (`waxmard-git-ai`) packages publish automatically on the tag.
+Releases are fully automated — **you do not tag or publish manually.** Day-to-day work merges into `dev`. When `dev` is promoted to `main`, release-please (which targets `main`) opens a release PR derived from the conventional commits; merging that PR tags the version. A `v*` tag publishes npm (`@waxmard/git-wax`) and the Homebrew tap; a separate `waxmard-git-ai-v*` tag publishes PyPI (`waxmard-git-ai`) when `python/` changed.

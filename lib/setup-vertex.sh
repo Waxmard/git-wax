@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup-vertex.sh - git-ai setup: Vertex AI project discovery, the GCP project
+# setup-vertex.sh - git-wax setup: Vertex AI project discovery, the GCP project
 # picker, and vertex auth-assist. Sourced via lib/setup.sh.
 
 # Best-effort: pick the GCP project fast setup should pin for Vertex AI when

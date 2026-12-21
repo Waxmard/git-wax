@@ -83,8 +83,8 @@ EOF
 
 @test "provider_ready: vertex succeeds with ADC and only a shared projects list" {
   write_adc_gcloud_stub
-  mkdir -p "${TEST_DIR}/git-ai"
-  printf '[vertex]\nprojects = proj-a, proj-b\n' >"${TEST_DIR}/git-ai/options.conf"
+  mkdir -p "${TEST_DIR}/git-wax"
+  printf '[vertex]\nprojects = proj-a, proj-b\n' >"${TEST_DIR}/git-wax/options.conf"
   PATH="${STUB_BIN}:$PATH" run provider_ready vertex
   assert_success
 }
