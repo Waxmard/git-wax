@@ -3,6 +3,11 @@
 
 REPO_ROOT="$(cd "${BATS_TEST_DIRNAME}/../.." && pwd)"
 
+# bin/git-wax migrates old config on every run, so no test may see the real
+# global git config or config folder. Tests that need either set their own.
+export GIT_CONFIG_GLOBAL=/dev/null
+export XDG_CONFIG_HOME="${BATS_TEST_TMPDIR:-$BATS_RUN_TMPDIR}/xdg"
+
 # The stock bats-support/bats-assert loaders source 15 files through 15
 # $(dirname ...) command substitutions — ~30 forks per test. Concatenate them
 # once per bats run (BATS_RUN_TMPDIR) and source the single bundle instead.
