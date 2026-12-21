@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           names=$(unzip -Z1 dist/*.whl)
           grep -q 'git_ai/prompts/commit.txt' <<<"$names"
-          ! grep -q -E '_sh/|entry_points.txt' <<<"$names"
+          if grep -q -E '_sh/|entry_points.txt' <<<"$names"; then echo 'wheel not library-only' >&2; exit 1; fi
           uv venv /tmp/wheelenv
           uv pip install --python /tmp/wheelenv dist/*.whl
           cd /tmp
