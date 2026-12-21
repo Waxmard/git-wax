@@ -85,13 +85,23 @@ user_options_path() {
   printf '%s/git-wax/options.conf\n' "$xdg"
 }
 
-# migrate_git_ai_config: one-time move of the pre-8.0 config folder and global git config section.
+# migrate_git_ai_config: one-time move of the pre-8.0 config folder and global git config section,
+# each on its own check: pull-all users can have the section without the folder.
 migrate_git_ai_config() {
-  local xdg="${XDG_CONFIG_HOME:-$HOME/.config}"
-  [[ -d "$xdg/git-ai" && ! -e "$xdg/git-wax" ]] || return 0
-  mv "$xdg/git-ai" "$xdg/git-wax" || { printf 'git-wax: could not move %s/git-ai to %s/git-wax\n' "$xdg" "$xdg" >&2; return 0; }
-  git config --global --rename-section git-ai git-wax 2>/dev/null
-  printf 'git-wax: moved %s/git-ai to %s/git-wax\n' "$xdg" "$xdg" >&2
+  local xdg="${XDG_CONFIG_HOME:-$HOME/.config}" keys
+  if [[ -d "$xdg/git-ai" && ! -e "$xdg/git-wax" ]]; then
+    if mv "$xdg/git-ai" "$xdg/git-wax"; then
+      printf 'git-wax: moved %s/git-ai to %s/git-wax\n' "$xdg" "$xdg" >&2
+    else
+      printf 'git-wax: could not move %s/git-ai to %s/git-wax\n' "$xdg" "$xdg" >&2
+    fi
+  fi
+  keys=$(git config --global --name-only --get-regexp '^git-(ai|wax)\.' 2>/dev/null)
+  if [[ "$keys" == *git-ai.* && "$keys" != *git-wax.* ]] &&
+    git config --global --rename-section git-ai git-wax 2>/dev/null; then
+    printf 'git-wax: renamed global git-ai.* git settings to git-wax.*\n' >&2
+  fi
+  return 0
 }
 
 # provider_blocked_dir TOKEN [HERE] — print the deny_dirs directory (physical path) of

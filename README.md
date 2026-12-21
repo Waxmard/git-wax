@@ -27,7 +27,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full dev setup, test commands, 
 - `pip install waxmard-git-ai` no longer installs a command.
 - `~/.config/git-ai` moves to `~/.config/git-wax` automatically on the first run.
 - Rename `GIT_AI_*` environment variables to `GIT_WAX_*`, except `GIT_AI_MAX_DIFF_BYTES` and `GIT_AI_COMMIT_BASE`.
-- Per-repo `pull-all` settings need `git config --rename-section git-ai git-wax` in each repo that set them.
+- Global `pull-all` settings move to `git-wax.*` automatically. Per-repo settings need `git config --rename-section git-ai git-wax` in each repo that set them.
 - `.git-ai-ignore` and `.git-ai-instructions` keep their names.
 - The `aigit` alias is gone.
 
