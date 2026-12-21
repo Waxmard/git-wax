@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup-edit.sh - git-ai setup: config overview + in-place edit actions (conf_*-driven). Sourced via lib/setup.sh.
+# setup-edit.sh - git-wax setup: config overview + in-place edit actions (conf_*-driven). Sourced via lib/setup.sh.
 
 # Apply a surgical conf filter (conf_add_section / conf_remove_section / …) to
 # CONF in place via a temp file, so a failed edit never truncates the config.
@@ -9,7 +9,7 @@ _conf_apply() {
   local tmp
   # Temp file in the target's own dir so `mv` is a same-filesystem atomic rename
   # (a bare mktemp lands in $TMPDIR and degrades to a cross-device copy+delete).
-  tmp=$(mktemp "$(dirname "$conf")/git-ai-conf.XXXXXX") || { printf 'edit failed (mktemp)\n' >&2; return 1; }
+  tmp=$(mktemp "$(dirname "$conf")/git-wax-conf.XXXXXX") || { printf 'edit failed (mktemp)\n' >&2; return 1; }
   if "$@" <"$conf" >"$tmp"; then
     mv "$tmp" "$conf"
   else
@@ -25,7 +25,7 @@ _conf_apply() {
 _conf_write_fresh() {
   local conf="$1" tmp
   # Same-filesystem temp (see _conf_apply) so the mv below is an atomic rename.
-  tmp=$(mktemp "$(dirname "$conf")/git-ai-conf.XXXXXX") || { printf 'write failed (mktemp)\n' >&2; return 1; }
+  tmp=$(mktemp "$(dirname "$conf")/git-wax-conf.XXXXXX") || { printf 'write failed (mktemp)\n' >&2; return 1; }
   if cat >"$tmp"; then
     mv "$tmp" "$conf"
   else
@@ -127,7 +127,7 @@ _setup_action_add() {
   done < <(parse_user_options)
 
   local -a cands=()
-  for p in "${GIT_AI_PROVIDERS[@]}"; do
+  for p in "${GIT_WAX_PROVIDERS[@]}"; do
     case "$p" in
       # Vertex is a (project/account) pair, so it's always re-offered here even
       # when already configured — adding it again lets the user attach another

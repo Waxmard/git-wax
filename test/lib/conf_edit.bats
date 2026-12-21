@@ -73,9 +73,9 @@ teardown() {
 }
 
 @test "conf_add_section: result round-trips through parse_user_options" {
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
   conf_add_section gemini-api gemini-3.1-pro-preview <"$FIXTURE" \
-    >"${XDG_CONFIG_HOME}/git-ai/options.conf"
+    >"${XDG_CONFIG_HOME}/git-wax/options.conf"
   run parse_user_options
   assert_success
   assert_line 'gemini-api:gemini-3.1-pro-preview'

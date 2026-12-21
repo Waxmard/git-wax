@@ -10,7 +10,7 @@ setup() {
 
   TEST_XDG="$(mktemp -d)"
   export XDG_CONFIG_HOME="$TEST_XDG"
-  CACHE="${TEST_XDG}/git-ai/models-cache"
+  CACHE="${TEST_XDG}/git-wax/models-cache"
   mkdir -p "$CACHE"
 
   STUB="$(mktemp -d)"
@@ -146,8 +146,8 @@ JSON
 
 @test "_fetch_models: openai-api with base_url lists that host's ids unfiltered" {
   export OPENAI_API_KEY=x
-  mkdir -p "${TEST_XDG}/git-ai"
-  printf '[openai-api]\nbase_url = https://example.test/\n' >"${TEST_XDG}/git-ai/options.conf"
+  mkdir -p "${TEST_XDG}/git-wax"
+  printf '[openai-api]\nbase_url = https://example.test/\n' >"${TEST_XDG}/git-wax/options.conf"
   stub_curl_ok <<'JSON'
 {"data":[{"id":"alpha-flash"},{"id":"beta-pro"}]}
 JSON
@@ -160,7 +160,7 @@ JSON
 @test "discover_models: base_url gets its own cache, not the default host's" {
   printf 'gpt-5.4\n' >"${CACHE}/openai-api.list"
   export OPENAI_API_KEY=x
-  printf '[openai-api]\nbase_url = https://example.test/\n' >"${TEST_XDG}/git-ai/options.conf"
+  printf '[openai-api]\nbase_url = https://example.test/\n' >"${TEST_XDG}/git-wax/options.conf"
   stub_curl_ok <<'JSON'
 {"data":[{"id":"alpha-flash"}]}
 JSON
@@ -174,7 +174,7 @@ JSON
 
 @test "discover_models: base_url never falls back to models.dev" {
   printf '{"openai":{"models":{"gpt-5.4":{}}}}\n' >"${CACHE}/_modelsdev.json"
-  printf '[openai-api]\nbase_url = https://example.test\n' >"${TEST_XDG}/git-ai/options.conf"
+  printf '[openai-api]\nbase_url = https://example.test\n' >"${TEST_XDG}/git-wax/options.conf"
   export OPENAI_API_KEY=x
   stub_curl_fail
   run discover_models openai-api
@@ -185,8 +185,8 @@ JSON
 @test "openai_compat_base_url: config override wins and drops a trailing slash" {
   run openai_compat_base_url openai-api
   assert_output "https://api.openai.com/v1"
-  mkdir -p "${TEST_XDG}/git-ai"
-  printf '[openai-api]\nbase_url = https://example.test/\n' >"${TEST_XDG}/git-ai/options.conf"
+  mkdir -p "${TEST_XDG}/git-wax"
+  printf '[openai-api]\nbase_url = https://example.test/\n' >"${TEST_XDG}/git-wax/options.conf"
   run openai_compat_base_url openai-api
   assert_success
   assert_output "https://example.test"
@@ -216,7 +216,7 @@ JSON
 
 @test "_fetch_models_vertex: prefers per-project sections over active gcloud project and fails over on 403" {
   unset GOOGLE_VERTEX_PROJECT GOOGLE_CLOUD_PROJECT
-  cat >"${TEST_XDG}/git-ai/options.conf" <<'CONF'
+  cat >"${TEST_XDG}/git-wax/options.conf" <<'CONF'
 [vertex-gemini@proj-denied]
 account = first@example.test
 
@@ -260,7 +260,7 @@ STUB
 }
 
 @test "_fetch_models_vertex: qualified profile resolves project override and account" {
-  cat >"${TEST_XDG}/git-ai/options.conf" <<'CONF'
+  cat >"${TEST_XDG}/git-wax/options.conf" <<'CONF'
 [vertex-gemini@alias]
 project = real-gcp-id
 account = alias@example.test
@@ -291,7 +291,7 @@ STUB
 }
 
 @test "_fetch_models_vertex: section credentials reach the token call" {
-  cat >"${TEST_XDG}/git-ai/options.conf" <<'CONF'
+  cat >"${TEST_XDG}/git-wax/options.conf" <<'CONF'
 [vertex-gemini@p]
 project = p
 credentials = /x/creds.json
@@ -351,7 +351,7 @@ JSON
 @test "discover_models: stale authed cache beats models.dev on fetch failure" {
   printf 'gemini-helium\n' >"${CACHE}/vertex-gemini.list"
   touch -t 202001010000 "${CACHE}/vertex-gemini.list"
-  export GIT_AI_MODELS_TTL_MIN=1
+  export GIT_WAX_MODELS_TTL_MIN=1
   cat >"${CACHE}/_modelsdev.json" <<'JSON'
 {"google":{"models":{"gemini-2.5-flash":{}}}}
 JSON

@@ -16,24 +16,24 @@ pick_or_recall_provider() {
   fi
   picked=$(get_last_provider "$tool_name")
   [[ -n "$picked" ]] || return 1
-  printf 'git-ai: using saved provider %s for %s (from .git/%s-last-provider)\n' "$picked" "$tool_name" "$tool_name" >&2
+  printf 'git-wax: using saved provider %s for %s (from .git/%s-last-provider)\n' "$picked" "$tool_name" "$tool_name" >&2
   printf '%s\n' "$picked"
 }
 
 # pick_via_fzf TOOL
 # Launch fzf over list_options output, echo the selected value (text before
-# the '|' delimiter). Returns non-zero if fzf is missing, GIT_AI_NO_FZF is
+# the '|' delimiter). Returns non-zero if fzf is missing, GIT_WAX_NO_FZF is
 # set, or the user cancels. Caller is responsible for the tty check — this
 # function is invoked inside $(...) so its own stdout is never a tty.
 pick_via_fzf() {
   local tool_name="${1:-commit}"
   command -v fzf >/dev/null 2>&1 || return 127
-  [[ -z "${GIT_AI_NO_FZF:-}" ]] || return 1
+  [[ -z "${GIT_WAX_NO_FZF:-}" ]] || return 1
 
   local choice
   choice=$(list_options "$tool_name" | fzf \
     --delimiter='|' --with-nth=2 --no-sort --tiebreak=index \
-    --prompt="git-ai ${tool_name}> " --height=40% --reverse) || return 1
+    --prompt="git-wax ${tool_name}> " --height=40% --reverse) || return 1
   [[ -n "$choice" ]] || return 1
   printf '%s\n' "${choice%%|*}"
 }
@@ -67,7 +67,7 @@ resolve_model() {
   local default
   default=$(default_model_for_provider "$tool_name" "$provider")
   if [[ -z "$default" ]]; then
-    die "could not determine a model for '$provider' — pass one explicitly (e.g. 'git-ai $tool_name $provider <model>') or run 'git-ai setup'."
+    die "could not determine a model for '$provider' — pass one explicitly (e.g. 'git-wax $tool_name $provider <model>') or run 'git-wax setup'."
   fi
   printf '%s\n' "$default"
 }
@@ -82,13 +82,13 @@ resolve_model() {
 # differ only in host and auth.
 _stage_request_body() {
   local body_file
-  body_file=$(mktemp "${TMPDIR:-/tmp}/git-ai-body.XXXXXX") || return 1
-  GIT_AI_SHAPE="$1" GIT_AI_PROMPT="$2" GIT_AI_MODEL="${3:-}" GIT_AI_BODY_FILE="$body_file" \
-    "${GIT_AI_PYTHON:-python3}" -c '
+  body_file=$(mktemp "${TMPDIR:-/tmp}/git-wax-body.XXXXXX") || return 1
+  GIT_WAX_SHAPE="$1" GIT_WAX_PROMPT="$2" GIT_WAX_MODEL="${3:-}" GIT_WAX_BODY_FILE="$body_file" \
+    "${GIT_WAX_PYTHON:-python3}" -c '
 import json, os, re, sys
-shape = os.environ["GIT_AI_SHAPE"]
-prompt = os.environ["GIT_AI_PROMPT"]
-model = os.environ["GIT_AI_MODEL"]
+shape = os.environ["GIT_WAX_SHAPE"]
+prompt = os.environ["GIT_WAX_PROMPT"]
+model = os.environ["GIT_WAX_MODEL"]
 text = sys.stdin.read()
 if shape == "gemini":
     body = {
@@ -117,7 +117,7 @@ else:
         body["anthropic_version"] = "vertex-2023-10-16"
     else:
         body["model"] = model
-with open(os.environ["GIT_AI_BODY_FILE"], "w") as fh:
+with open(os.environ["GIT_WAX_BODY_FILE"], "w") as fh:
     json.dump(body, fh)
 ' || { rm -f "$body_file"; return 1; }
   printf '%s' "$body_file"
@@ -126,7 +126,7 @@ with open(os.environ["GIT_AI_BODY_FILE"], "w") as fh:
 # Thinking models return their reasoning as parts flagged `thought`, so the
 # answer is not always parts[0] — join every non-thought text part.
 _extract_gemini_text() {
-  "${GIT_AI_PYTHON:-python3}" -c '
+  "${GIT_WAX_PYTHON:-python3}" -c '
 import json, sys
 data = json.loads(sys.stdin.read())
 candidates = data.get("candidates") or [{}]
@@ -141,7 +141,7 @@ print(text)
 # Print the API's own `error.message` from a JSON error body, empty when the
 # body isn't the shape we expect.
 _api_error_message() {
-  "${GIT_AI_PYTHON:-python3}" -c '
+  "${GIT_WAX_PYTHON:-python3}" -c '
 import json, sys
 try:
     print((json.loads(sys.stdin.read()).get("error") or {}).get("message", ""))
@@ -196,7 +196,7 @@ _run_gemini_api() {
 # never sees the repo it is summarizing; returns CMD's status.
 _run_in_empty_dir() {
   local dir rc=0
-  dir=$(mktemp -d "${TMPDIR:-/tmp}/git-ai-cwd.XXXXXX") ||
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/git-wax-cwd.XXXXXX") ||
     die "failed to create an empty working directory"
   (cd "$dir" && "$@") || rc=$?
   rm -rf "$dir"
@@ -215,7 +215,7 @@ _vertex_endpoint() {
 # Thinking-capable models put a `thinking` block first, so content[0] is not
 # always the answer — concatenate every text block instead.
 _extract_anthropic_text() {
-  "${GIT_AI_PYTHON:-python3}" -c '
+  "${GIT_WAX_PYTHON:-python3}" -c '
 import json, sys
 data = json.loads(sys.stdin.read())
 text = "".join(
@@ -232,7 +232,7 @@ print(text)
 # choices[0].message.content; fails on null/empty content (content-filter
 # refusals, reasoning models that spend the whole budget on reasoning).
 _extract_openai_text() {
-  "${GIT_AI_PYTHON:-python3}" -c '
+  "${GIT_WAX_PYTHON:-python3}" -c '
 import json, sys
 data = json.loads(sys.stdin.read())
 choice = (data.get("choices") or [{}])[0]
@@ -362,11 +362,11 @@ run_provider() {
         die "Vertex auth requires a project (set project= under [$provider] in options.conf, or GOOGLE_CLOUD_PROJECT/GOOGLE_VERTEX_PROJECT)."
 
       if [[ -n "$vertex_account" ]]; then
-        echo "git-ai: Vertex account ${vertex_account} · project ${vertex_project} [${vertex_project_src}] (${vertex_region})" >&2
+        echo "git-wax: Vertex account ${vertex_account} · project ${vertex_project} [${vertex_project_src}] (${vertex_region})" >&2
       elif [[ -n "$vertex_creds" ]]; then
-        echo "git-ai: Vertex credentials ${vertex_creds} · project ${vertex_project} [${vertex_project_src}] (${vertex_region})" >&2
+        echo "git-wax: Vertex credentials ${vertex_creds} · project ${vertex_project} [${vertex_project_src}] (${vertex_region})" >&2
       else
-        echo "git-ai: Vertex ADC · project ${vertex_project} [${vertex_project_src}] (${vertex_region})" >&2
+        echo "git-wax: Vertex ADC · project ${vertex_project} [${vertex_project_src}] (${vertex_region})" >&2
       fi
 
       _run_vertex_api "${provider_base_name#vertex-}" "$model" "$prompt" "$input" "$vertex_project" "$vertex_region" "$vertex_account"
@@ -381,7 +381,7 @@ run_provider() {
       command -v agy >/dev/null 2>&1 ||
         die "Antigravity auth requires the Antigravity CLI. See: https://antigravity.google"
       local agy_err_file agy_status agy_error
-      agy_err_file=$(mktemp "${TMPDIR:-/tmp}/git-ai-agy.XXXXXX") ||
+      agy_err_file=$(mktemp "${TMPDIR:-/tmp}/git-wax-agy.XXXXXX") ||
         die "failed to create temporary error file"
       # shellcheck disable=SC2016
       _rm_on_exit 'rm -f "$agy_err_file"'
@@ -409,9 +409,9 @@ run_provider() {
         die "Codex auth requires the Codex CLI. See: https://github.com/openai/codex"
       local codex_output_file
       local codex_err_file
-      codex_output_file=$(mktemp "${TMPDIR:-/tmp}/git-ai-codex.XXXXXX") ||
+      codex_output_file=$(mktemp "${TMPDIR:-/tmp}/git-wax-codex.XXXXXX") ||
         die "failed to create temporary output file"
-      codex_err_file=$(mktemp "${TMPDIR:-/tmp}/git-ai-codex-err.XXXXXX") ||
+      codex_err_file=$(mktemp "${TMPDIR:-/tmp}/git-wax-codex-err.XXXXXX") ||
         die "failed to create temporary error file"
       # shellcheck disable=SC2016
       _rm_on_exit 'rm -f "$codex_output_file" "$codex_err_file"'

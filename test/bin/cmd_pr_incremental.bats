@@ -13,7 +13,7 @@ setup() {
   cd "$TEST_REPO"
 
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
 
   run_provider() {
     printf 'PROVIDER_CALLED\n%s' "$4"
@@ -136,7 +136,7 @@ teardown() {
     printf '===TITLE===\nfeat: add branch name flag\n===BRANCH===\nfeat/branch-name-flag\n===BODY===\nAdds flag.\n===END===\n'
   }
   export -f run_provider
-  local hint="git-ai: suggested branch name: feat/branch-name-flag (rename with: git branch -m feat/branch-name-flag)"
+  local hint="git-wax: suggested branch name: feat/branch-name-flag (rename with: git branch -m feat/branch-name-flag)"
 
   run --separate-stderr cmd_pr codex gpt-5.4-mini --base main
   assert_success

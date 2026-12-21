@@ -5,7 +5,7 @@
 # Model discovery (live, cached)
 # ---------------------------------------------------------------------------
 # Model lists are fetched from each provider's own API rather than hardcoded, so
-# new models appear without a git-ai release. Results are cached to disk with a
+# new models appear without a git-wax release. Results are cached to disk with a
 # TTL (network calls are slow; don't hit the API on every commit). Discovery is
 # best-effort: providers that can't be listed (the CLIs with no list endpoint,
 # or any provider whose creds aren't set yet) yield nothing, and every picker
@@ -13,7 +13,7 @@
 # accepts any model ID; the provider API is the real validator.
 
 _models_cache_dir() {
-  printf '%s/git-ai/models-cache\n' "${XDG_CONFIG_HOME:-$HOME/.config}"
+  printf '%s/git-wax/models-cache\n' "${XDG_CONFIG_HOME:-$HOME/.config}"
 }
 
 # Per-provider cache file. Profile-qualified tokens (vertex-x@profile) get their
@@ -32,10 +32,10 @@ _models_cache_path() {
 # present, otherwise fetches, caches, and prints. On a fetch failure, serves a
 # stale cache if one exists. Empty output + non-zero return when nothing can be
 # discovered, so callers know to rely on free-text entry. TTL in minutes via
-# GIT_AI_MODELS_TTL_MIN (default 1440 = 24h); --refresh forces a re-fetch.
+# GIT_WAX_MODELS_TTL_MIN (default 1440 = 24h); --refresh forces a re-fetch.
 discover_models() {
   local provider="$1" refresh="${2:-}"
-  local cache ttl="${GIT_AI_MODELS_TTL_MIN:-1440}"
+  local cache ttl="${GIT_WAX_MODELS_TTL_MIN:-1440}"
   cache=$(_models_cache_path "$provider")
 
   if [[ "$refresh" != "--refresh" && -s "$cache" ]]; then
@@ -68,7 +68,7 @@ discover_models() {
   return 1
 }
 
-# models.dev → git-ai family. Prints "MODELS_DEV_KEY<TAB>FAMILY_PREFIX"; the
+# models.dev → git-wax family. Prints "MODELS_DEV_KEY<TAB>FAMILY_PREFIX"; the
 # prefix narrows the (noisy) catalog to the right family (empty for openai, which
 # is matched by a gpt/o-number regex instead). Returns non-zero for unmapped.
 _models_dev_key() {
@@ -93,10 +93,10 @@ _fetch_models_modelsdev() {
   meta=$(_models_dev_key "$provider") || return 1
   IFS=$'\t' read -r mdkey fam <<<"$meta"
   cache_json="$(_models_cache_dir)/_modelsdev.json"
-  ttl="${GIT_AI_MODELS_TTL_MIN:-1440}"
+  ttl="${GIT_WAX_MODELS_TTL_MIN:-1440}"
 
   if [[ ! -s "$cache_json" || -n "$(find "$cache_json" -mmin +"$ttl" 2>/dev/null)" ]]; then
-    tmp=$(mktemp "${TMPDIR:-/tmp}/git-ai-md.XXXXXX") || return 1
+    tmp=$(mktemp "${TMPDIR:-/tmp}/git-wax-md.XXXXXX") || return 1
     if curl -sf -m 10 "https://models.dev/api.json" -o "$tmp"; then
       mkdir -p "$(_models_cache_dir)" 2>/dev/null || true
       mv "$tmp" "$cache_json" 2>/dev/null || rm -f "$tmp"
@@ -106,14 +106,14 @@ _fetch_models_modelsdev() {
   fi
   [[ -s "$cache_json" ]] || return 1
 
-  GIT_AI_MDKEY="$mdkey" GIT_AI_FAM="$fam" GIT_AI_CACHE="$cache_json" "${GIT_AI_PYTHON:-python3}" -c '
+  GIT_WAX_MDKEY="$mdkey" GIT_WAX_FAM="$fam" GIT_WAX_CACHE="$cache_json" "${GIT_WAX_PYTHON:-python3}" -c '
 import json, os, re
 SKIP = ("embedding", "-tts", "tts", "-image", "image", "-audio", "audio",
         "-live", "computer-use", "native-audio", "-guard", "gemma")
-d = json.load(open(os.environ["GIT_AI_CACHE"]))
-fam = os.environ["GIT_AI_FAM"]
+d = json.load(open(os.environ["GIT_WAX_CACHE"]))
+fam = os.environ["GIT_WAX_FAM"]
 out = []
-for mid in d.get(os.environ["GIT_AI_MDKEY"], {}).get("models", {}):
+for mid in d.get(os.environ["GIT_WAX_MDKEY"], {}).get("models", {}):
     low = mid.lower()
     if any(s in low for s in SKIP):
         continue
@@ -170,9 +170,9 @@ _fetch_models_gemini_api() {
     'url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=%s"\n' \
     "$key" || return 1
   _get_json resp "$cfg" || return 1
-  GIT_AI_JSON="$resp" "${GIT_AI_PYTHON:-python3}" -c '
+  GIT_WAX_JSON="$resp" "${GIT_WAX_PYTHON:-python3}" -c '
 import json, os
-for m in json.loads(os.environ["GIT_AI_JSON"]).get("models", []):
+for m in json.loads(os.environ["GIT_WAX_JSON"]).get("models", []):
     if "generateContent" in m.get("supportedGenerationMethods", []):
         name = m.get("baseModelId") or m.get("name", "").split("/")[-1]
         if name:
@@ -191,9 +191,9 @@ _fetch_models_antigravity() {
 
 # _print_data_ids JSON — print each data[].id from a /models response.
 _print_data_ids() {
-  GIT_AI_JSON="$1" "${GIT_AI_PYTHON:-python3}" -c '
+  GIT_WAX_JSON="$1" "${GIT_WAX_PYTHON:-python3}" -c '
 import json, os
-for m in json.loads(os.environ["GIT_AI_JSON"]).get("data", []):
+for m in json.loads(os.environ["GIT_WAX_JSON"]).get("data", []):
     i = m.get("id")
     if i:
         print(i)
@@ -225,11 +225,11 @@ _fetch_models_openai_api() {
     _print_data_ids "$resp"
     return
   fi
-  GIT_AI_JSON="$resp" "${GIT_AI_PYTHON:-python3}" -c '
+  GIT_WAX_JSON="$resp" "${GIT_WAX_PYTHON:-python3}" -c '
 import json, os, re
 NON_CHAT = ("embedding", "tts", "whisper", "audio", "image", "realtime",
             "dall-e", "moderation", "transcribe", "search", "similarity", "edit")
-ids = [m.get("id", "") for m in json.loads(os.environ["GIT_AI_JSON"]).get("data", [])]
+ids = [m.get("id", "") for m in json.loads(os.environ["GIT_WAX_JSON"]).get("data", [])]
 keep = [i for i in ids
         if re.match(r"^(gpt|o[0-9])", i) and not any(x in i for x in NON_CHAT)]
 for i in sorted(set(keep), reverse=True):
@@ -276,13 +276,13 @@ _fetch_models_vertex_once() {
     resp=$(curl -sf -m 10 -K "$cfg" "$url")
     st=$?
     [[ $st -eq 0 ]] || break
-    parsed=$(GIT_AI_PUB="$publisher" GIT_AI_JSON="$resp" "${GIT_AI_PYTHON:-python3}" -c '
+    parsed=$(GIT_WAX_PUB="$publisher" GIT_WAX_JSON="$resp" "${GIT_WAX_PYTHON:-python3}" -c '
 import json, os
-prefix = "gemini" if os.environ["GIT_AI_PUB"] == "google" else "claude"
+prefix = "gemini" if os.environ["GIT_WAX_PUB"] == "google" else "claude"
 # Skip non-text variants the catalog mixes in.
 SKIP = ("embedding", "-tts", "-image", "-audio", "-live", "computer-use",
         "native-audio", "-guard")
-d = json.loads(os.environ["GIT_AI_JSON"])
+d = json.loads(os.environ["GIT_WAX_JSON"])
 # First line is the next page token (may be empty), then one model id per line.
 print(d.get("nextPageToken", ""))
 for m in d.get("publisherModels", []):

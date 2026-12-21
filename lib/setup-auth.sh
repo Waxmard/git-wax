@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup-auth.sh - git-ai setup: API-key auth-assist and key validation.
+# setup-auth.sh - git-wax setup: API-key auth-assist and key validation.
 # Sourced via lib/setup.sh; vertex auth-assist lives in setup-vertex.sh.
 
 # _setup_probe_key PROVIDER KEY
@@ -12,9 +12,9 @@
 # than argv, keeping it out of `ps`.
 _setup_probe_key() (
   local provider="$1" probe_key="$2" cfg url code st esc
-  [[ -z "${GIT_AI_NO_KEY_PROBE:-}" ]] || return 2
+  [[ -z "${GIT_WAX_NO_KEY_PROBE:-}" ]] || return 2
   command -v curl >/dev/null 2>&1 || return 2
-  cfg=$(mktemp "${TMPDIR:-/tmp}/git-ai-curl.XXXXXX") || return 2
+  cfg=$(mktemp "${TMPDIR:-/tmp}/git-wax-curl.XXXXXX") || return 2
   # shellcheck disable=SC2016
   _rm_on_exit 'rm -f "$cfg"'
   # curl's config parser reads \ and " inside a quoted value as escapes, so an
@@ -88,7 +88,7 @@ _setup_prompt_api_key() {
     fi
   fi
   if [[ -z "$key" ]]; then
-    printf '  Skipped — set %s later or re-run "git-ai setup".\n' "$envvar"
+    printf '  Skipped — set %s later or re-run "git-wax setup".\n' "$envvar"
     return 0
   fi
 
@@ -111,7 +111,7 @@ _setup_prompt_api_key() {
       case "$ans" in
         y | Y | yes | Yes) ;;
         *)
-          printf '  Not saved — re-run "git-ai setup" once you have a working key.\n'
+          printf '  Not saved — re-run "git-wax setup" once you have a working key.\n'
           return 0
           ;;
       esac

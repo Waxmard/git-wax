@@ -1,5 +1,5 @@
 #!/bin/bash
-# ai-common.sh - Shared functions for git-ai tools
+# ai-common.sh - Shared functions for git-wax tools
 
 die() {
   echo "${0##*/}: $*" >&2
@@ -18,17 +18,25 @@ _source_dir() {
 _source_dir _AI_COMMON_DIR
 
 # Directory holding the bundled Python package (prompts, CLIs, data files).
-# Defaults to the repo/symlink layout (sibling of lib/); the pip launcher
-# overrides it via env to point at the installed git_ai package.
-GIT_AI_PKG_DIR="${GIT_AI_PKG_DIR:-${_AI_COMMON_DIR}/../python/git_ai}"
-[[ -d "$GIT_AI_PKG_DIR" ]] || die "GIT_AI_PKG_DIR not found: $GIT_AI_PKG_DIR (use the git-ai console script, not _sh/bin/git-ai directly)"
+# Defaults to the sibling of lib/; override via env for tests.
+GIT_WAX_PKG_DIR="${GIT_WAX_PKG_DIR:-${_AI_COMMON_DIR}/../python/git_ai}"
+[[ -d "$GIT_WAX_PKG_DIR" ]] || die "GIT_WAX_PKG_DIR not found: $GIT_WAX_PKG_DIR"
 
 # python3 backs response formatting and every provider API call, so name a
 # missing interpreter up front instead of surfacing it as "command not found"
 # from inside a pipeline after the LLM has already been billed.
 require_python() {
-  command -v "${GIT_AI_PYTHON:-python3}" >/dev/null 2>&1 ||
-    die "requires python3 (set GIT_AI_PYTHON to point at an interpreter)"
+  command -v "${GIT_WAX_PYTHON:-python3}" >/dev/null 2>&1 ||
+    die "requires python3 (set GIT_WAX_PYTHON to point at an interpreter)"
+}
+
+_default_base() {
+  local b
+  b=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null) || b=""
+  if [[ -z "$b" ]]; then
+    b=$(git remote show origin 2>/dev/null | sed -n 's/.*HEAD branch: //p')
+  fi
+  printf '%s\n' "${b#origin/}"
 }
 
 # _curl_cfg VAR FORMAT [ARG...] — write printf FORMAT to a fresh curl config
@@ -38,7 +46,7 @@ require_python() {
 _curl_cfg() {
   local __var="$1" __fmt="$2" __cfg
   shift 2
-  __cfg=$(mktemp "${TMPDIR:-/tmp}/git-ai-curl.XXXXXX") || return 1
+  __cfg=$(mktemp "${TMPDIR:-/tmp}/git-wax-curl.XXXXXX") || return 1
   # shellcheck disable=SC2059 # FORMAT is a literal from our own callers
   if ! printf "$__fmt" "$@" >"$__cfg"; then
     rm -f "$__cfg"
@@ -66,8 +74,8 @@ _trim_to() {
 _trim() { local __t; _trim_to __t "$1"; printf '%s' "$__t"; }
 
 _is_interactive() {
-  [[ "${GIT_AI_FORCE_INTERACTIVE:-}" == "1" ]] && return 0
-  [[ "${GIT_AI_FORCE_INTERACTIVE:-}" == "0" ]] && return 1
+  [[ "${GIT_WAX_FORCE_INTERACTIVE:-}" == "1" ]] && return 0
+  [[ "${GIT_WAX_FORCE_INTERACTIVE:-}" == "0" ]] && return 1
   [[ -t 1 ]]
 }
 
@@ -83,7 +91,7 @@ _copy_to_clipboard() {
   elif command -v xsel >/dev/null 2>&1; then
     printf '%s' "$text" | xsel --clipboard --input 2>/dev/null && copied=true
   fi
-  [[ "$copied" == "true" ]] && printf 'git-ai: copied to clipboard\n' >&2
+  [[ "$copied" == "true" ]] && printf 'git-wax: copied to clipboard\n' >&2
   return 0
 }
 

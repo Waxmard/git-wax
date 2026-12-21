@@ -6,32 +6,32 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   export XDG_CONFIG_HOME="$(mktemp -d)"
-  mkdir -p "${XDG_CONFIG_HOME}/git-ai"
-  CONF="${XDG_CONFIG_HOME}/git-ai/options.conf"
+  mkdir -p "${XDG_CONFIG_HOME}/git-wax"
+  CONF="${XDG_CONFIG_HOME}/git-wax/options.conf"
   # Pin a fixture data file so routine model bumps in recommended-models.conf
   # can't break these tests (ai-common.sh respects a pre-set env value).
-  export GIT_AI_RECOMMENDED_MODELS_FILE="${XDG_CONFIG_HOME}/recommended-models.conf"
+  export GIT_WAX_RECOMMENDED_MODELS_FILE="${XDG_CONFIG_HOME}/recommended-models.conf"
   printf 'anthropic = claude-rec-test\ngoogle = gemini-rec-test\nopenai = gpt-rec-test\n' \
-    >"$GIT_AI_RECOMMENDED_MODELS_FILE"
+    >"$GIT_WAX_RECOMMENDED_MODELS_FILE"
 }
 
 teardown() {
   cd /tmp
   rm -rf "$TEST_REPO" "$XDG_CONFIG_HOME"
-  unset XDG_CONFIG_HOME GIT_AI_RECOMMENDED_MODELS_FILE
+  unset XDG_CONFIG_HOME GIT_WAX_RECOMMENDED_MODELS_FILE
 }
 
 # _fast CONF PROVIDER...  -> sources the CLI and runs _setup_fast_path with
 # stdin closed: the landing overview's action prompt reads EOF, which selects
-# the default Done — the same as a user pressing Enter. GIT_AI_NO_FZF forces
+# the default Done — the same as a user pressing Enter. GIT_WAX_NO_FZF forces
 # the numbered fallback; without it fzf would open its UI on /dev/tty and hang
 # the test run.
 _fast() {
   local conf="$1"
   shift
-  GIT_AI_NO_FZF=1 bash -c '
+  GIT_WAX_NO_FZF=1 bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     conf="$1"; shift
     _setup_fast_path "$conf" "$@"
   ' _ "$conf" "$@" </dev/null
@@ -63,8 +63,8 @@ _fast() {
   # and vertex takes its project from the environment at run time.
   run env -u GOOGLE_VERTEX_PROJECT -u GOOGLE_CLOUD_PROJECT bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    GIT_AI_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
   '
   assert_success
   # One unified display row, never the internal split.
@@ -116,9 +116,9 @@ EOF
   # only the stashed detection result can resolve.
   run env -u GOOGLE_VERTEX_PROJECT -u GOOGLE_CLOUD_PROJECT bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
     SETUP_VERTEX_DETECTED="detected-proj"
-    GIT_AI_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
+    GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
   '
   assert_success
   run cat "$CONF"
@@ -128,8 +128,8 @@ EOF
 @test "_setup_fast_path: env-derived vertex project is written to the config" {
   run env GOOGLE_CLOUD_PROJECT=env-proj bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    GIT_AI_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
   '
   assert_success
   run cat "$CONF"
@@ -147,8 +147,8 @@ EOF
 @test "_setup_fast_path: vertex-first seeds a concrete runnable token" {
   run env -u GOOGLE_VERTEX_PROJECT -u GOOGLE_CLOUD_PROJECT bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    GIT_AI_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex gemini-api </dev/null
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex gemini-api </dev/null
   '
   assert_success
   source "${REPO_ROOT}/lib/ai-common.sh"
@@ -159,8 +159,8 @@ EOF
 @test "_setup_fast_path: vertex default is profile-qualified when a project is known" {
   run env GOOGLE_CLOUD_PROJECT=env-proj bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-ai"
-    GIT_AI_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
   '
   assert_success
   source "${REPO_ROOT}/lib/ai-common.sh"

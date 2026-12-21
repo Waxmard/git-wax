@@ -7,7 +7,7 @@ setup() {
   cd "$TEST_REPO"
   GIT_DIR="$(git rev-parse --git-dir)"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
 }
 
 teardown() {

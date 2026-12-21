@@ -21,7 +21,7 @@ EOF
   export CLIPBOARD_FILE
 
   source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-ai"
+  source "${REPO_ROOT}/bin/git-wax"
 
   run_provider() {
     if [[ "$1" == "commit" ]]; then
@@ -42,10 +42,10 @@ teardown() {
 }
 
 @test "cmd_commit: interactive mode auto-copies generated message via pbcopy" {
-  GIT_EDITOR="touch" GIT_AI_FORCE_INTERACTIVE=1 run --separate-stderr cmd_commit "codex:gpt-5.4-mini"
+  GIT_EDITOR="touch" GIT_WAX_FORCE_INTERACTIVE=1 run --separate-stderr cmd_commit "codex:gpt-5.4-mini"
 
   assert_success
-  assert_stderr --partial "git-ai: copied to clipboard"
+  assert_stderr --partial "git-wax: copied to clipboard"
   [ -f "$CLIPBOARD_FILE" ]
   run cat "$CLIPBOARD_FILE"
   assert_success
@@ -58,10 +58,10 @@ teardown() {
 printf 'fix: edited in buffer\n' >"$1"
 EOF
 
-  GIT_EDITOR="${STUB_BIN}/edit-msg" GIT_AI_FORCE_INTERACTIVE=1 run --separate-stderr cmd_commit "codex:gpt-5.4-mini"
+  GIT_EDITOR="${STUB_BIN}/edit-msg" GIT_WAX_FORCE_INTERACTIVE=1 run --separate-stderr cmd_commit "codex:gpt-5.4-mini"
 
   assert_success
-  assert_stderr --partial "git-ai: copied to clipboard"
+  assert_stderr --partial "git-wax: copied to clipboard"
   [ -f "$CLIPBOARD_FILE" ]
   run cat "$CLIPBOARD_FILE"
   assert_success
@@ -69,7 +69,7 @@ EOF
 }
 
 @test "cmd_commit: non-interactive mode (Lazygit capture) does not invoke pbcopy" {
-  GIT_AI_FORCE_INTERACTIVE=0 run cmd_commit "codex:gpt-5.4-mini"
+  GIT_WAX_FORCE_INTERACTIVE=0 run cmd_commit "codex:gpt-5.4-mini"
 
   assert_success
   assert_output $'feat: generated commit title\n\n- generated commit bullet'
@@ -83,11 +83,11 @@ EOF
     $'feat: old pr title\n\n### Features\n- old bullet' \
     "0000000000000000000000000000000000000000"
 
-  GIT_AI_FORCE_INTERACTIVE=1 run --separate-stderr cmd_pr codex gpt-5.4-mini --base main
+  GIT_WAX_FORCE_INTERACTIVE=1 run --separate-stderr cmd_pr codex gpt-5.4-mini --base main
 
   assert_success
   assert_output --partial "**Changes since previous draft**"
-  assert_stderr --partial "git-ai: copied to clipboard"
+  assert_stderr --partial "git-wax: copied to clipboard"
   [ -f "$CLIPBOARD_FILE" ]
   run cat "$CLIPBOARD_FILE"
   assert_success
@@ -95,11 +95,11 @@ EOF
   refute_output --partial "**Changes since previous draft**"
 
   rm -f "$CLIPBOARD_FILE"
-  GIT_AI_FORCE_INTERACTIVE=1 run --separate-stderr cmd_pr codex gpt-5.4-mini --base main
+  GIT_WAX_FORCE_INTERACTIVE=1 run --separate-stderr cmd_pr codex gpt-5.4-mini --base main
 
   assert_success
   assert_stderr --partial "no new commits since last generation"
-  assert_stderr --partial "git-ai: copied to clipboard"
+  assert_stderr --partial "git-wax: copied to clipboard"
   [ -f "$CLIPBOARD_FILE" ]
   run cat "$CLIPBOARD_FILE"
   assert_success
@@ -109,7 +109,7 @@ EOF
 @test "cmd_pr: non-interactive mode does not invoke pbcopy" {
   git commit -q -m "feat: add file"
 
-  GIT_AI_FORCE_INTERACTIVE=0 run cmd_pr codex gpt-5.4-mini --base main
+  GIT_WAX_FORCE_INTERACTIVE=0 run cmd_pr codex gpt-5.4-mini --base main
 
   assert_success
   assert_output --partial $'feat: generated pr title\n\n### Features\n- generated pr bullet'
@@ -135,7 +135,7 @@ EOF
 
   local old_path="$PATH"
   export PATH="$no_clip"
-  GIT_EDITOR=touch GIT_AI_FORCE_INTERACTIVE=1 run cmd_commit "codex:gpt-5.4-mini"
+  GIT_EDITOR=touch GIT_WAX_FORCE_INTERACTIVE=1 run cmd_commit "codex:gpt-5.4-mini"
   export PATH="$old_path"
 
   assert_success

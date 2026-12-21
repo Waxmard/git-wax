@@ -21,7 +21,7 @@ done
 printf '200'
 EOF
   PATH="${STUB_BIN}:${PATH}"
-  unset GIT_AI_NO_KEY_PROBE
+  unset GIT_WAX_NO_KEY_PROBE
   source "${REPO_ROOT}/lib/ai-common.sh"
   source "${REPO_ROOT}/lib/setup.sh"
 }

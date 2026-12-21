@@ -10,7 +10,7 @@ Provider-agnostic and BYO-LLM: the package owns prompt assembly, diff-stat deriv
 
 `build_mr_prompt` takes `diff_scope` — `"since_existing"` (default) when `diff` covers only the commits added since `existing_pr` was written, `"branch"` when it covers the whole branch. The update prompts cannot describe both truthfully at once, and telling the model a partial slice is the whole branch makes it delete the work `existing_pr` describes but the diff omits. The destructive declaration has to be opted into.
 
-`parse_commit_response` is parse-only. The deterministic formatting rules — `wrap_commit_body` and `enforce_subject_limit` — are exported separately and applied by `bin/git-ai`'s commit flow (through `_commit_cli.py format`), not folded into the parser: `enforce_subject_limit` returns a `SubjectTrim`, not a string, so the caller can surface its note (see Deterministic formatting). Folding it in would either break the parser's `str` return or swallow the note. Library consumers call both explicitly.
+`parse_commit_response` is parse-only. The deterministic formatting rules — `wrap_commit_body` and `enforce_subject_limit` — are exported separately and applied by `bin/git-wax`'s commit flow (through `_commit_cli.py format`), not folded into the parser: `enforce_subject_limit` returns a `SubjectTrim`, not a string, so the caller can surface its note (see Deterministic formatting). Folding it in would either break the parser's `str` return or swallow the note. Library consumers call both explicitly.
 
 The branch-context machinery (`get_default_branch`, `resolve_commit_base`, `_nearest_fork_parent`, `get_branch_commit_subjects`, `get_branch_churn_subjects`, `format_branch_context`) lives in **`_git_branch.py`**, split out from `_git.py` for the per-file line limit; it imports the low-level git helpers one-directionally from `_git.py` (no cycle), and `__init__.py` re-exports both so the public surface is unchanged.
 
@@ -30,7 +30,7 @@ Parsing:
 
 - PR prompts wrap the answer in `===TITLE===` / `===BRANCH===` / `===BODY===` / `===END===` markers. `parse_mr_response` (`_extract_pr_sections`) slices them out, dropping text before `===TITLE===` and after `===END===`, and falls back to the fence-stripped text without the opening markers.
 - `commit.txt` wraps the message in `===COMMIT===` / `===END===` markers. `parse_commit_response` (`_extract_commit_message`) slices between them, falling back to the first Conventional Commits subject line onward when `===COMMIT===` is absent, and truncates any post-message continuation dump (markdown headings, tables, horizontal rules, echoed prompt XML tags, or standalone file-path headers) when `===END===` is omitted.
-- Both also run `_drop_trailing_noise`, stripping trailing `Co-Authored-By:` / `Generated with [...]` lines and stray `===WORD===` sentinels. Agent CLIs carry their own system prompt telling them to sign their work, and that outranks the git-ai prompt, so the trailer is removed after the fact rather than argued with. A response that is *only* trailers passes through untouched.
+- Both also run `_drop_trailing_noise`, stripping trailing `Co-Authored-By:` / `Generated with [...]` lines and stray `===WORD===` sentinels. Agent CLIs carry their own system prompt telling them to sign their work, and that outranks the git-wax prompt, so the trailer is removed after the fact rather than argued with. A response that is *only* trailers passes through untouched.
 - `strip_fences` unwraps a fence **only** when one opens the first line and closes the last — a PR body's own fenced blocks are content the `## Verification` and `## Deployment` sections depend on.
 
 ## Deterministic formatting
@@ -53,13 +53,13 @@ A post-exclude size guard (`GIT_AI_MAX_DIFF_BYTES`, default `900000`) hard-fails
 
 ## Branch-aware commit prefixes
 
-`git-ai commit` resolves the branch's base through a local-only cascade (`--base` / `GIT_AI_COMMIT_BASE` → git-ai PR-cache base → nearest fork-parent → none) in `resolve_commit_base`, then surfaces the branch name, its commit subjects, and its cumulative diffstat to the model. The prompt uses this **only** to disambiguate the prefix when the staged diff alone is ambiguous; per-commit types are preserved.
+`git-wax commit` resolves the branch's base through a local-only cascade (`--base` / `GIT_AI_COMMIT_BASE` → git-wax PR-cache base → nearest fork-parent → none) in `resolve_commit_base`, then surfaces the branch name, its commit subjects, and its cumulative diffstat to the model. The prompt uses this **only** to disambiguate the prefix when the staged diff alone is ambiguous; per-commit types are preserved.
 
 `_nearest_fork_parent` finds HEAD's first-parent fork point (the nearest first-parent commit any other branch contains) and picks among the branches containing it by `(commits-behind, name-rank)`, so the base is found by ancestry rather than by name — `main`/`master`/`dev` plus `release/*`, `staging`, and stacked parent branches all work. A side branch merged into HEAD is dropped unless its merge-base with HEAD is still the fork point; the default and conventional primary branches skip that check, because syncing one into HEAD advances its merge-base. Capped at 50 branches (newest first) for speed. Divergence comes from a single `for-each-ref --format=%(ahead-behind:HEAD)` call; requires git >= 2.41 (older git finds no fork parent).
 
 ## PR caching
 
-`git-ai pr` caches per `(branch, base)` in `.git/pr-cache/<key>/` (`last-output`, `last-head-sha`, `last-content-id`, `suggested-branch`, `branch-name`).
+`git-wax pr` caches per `(branch, base)` in `.git/pr-cache/<key>/` (`last-output`, `last-head-sha`, `last-content-id`, `suggested-branch`, `branch-name`).
 
 - HEAD SHA matches the cached SHA → cached title/body reused, no LLM call.
 - New commits since the cache → the cached text is fed to the update-prompt variant so existing wording is preserved. `prepare_repo_pr_context` derives `diff_scope` from `input_base`: the cached SHA is still an ancestor, so `<diff>` and `<commit_log>` cover only `cached_sha..HEAD` and the `-incremental` prompt tells the model `<existing_pr>` is the only record of the earlier work. The plain `"branch"` variant is for paths that re-describe the whole branch, and is the only one allowed to prune content the branch no longer contains.
@@ -72,11 +72,3 @@ A rewrite whose fingerprint matches `last-content-id` short-circuits to `no_chan
 **Pruning** runs once per `prepare_repo_pr_context`: entries whose recorded `branch-name` is gone from `refs/heads` are deleted, and pre-`branch-name` entries age out after 90 days. Best-effort — an unreadable branch list skips pruning rather than deleting on unknown. `save_cached_pr` never prunes, so a caller can cache a branch with no local ref.
 
 **Intra-branch refinement folding** — the two-pass draft groups commits by conventional type, but a follow-up `fix`/`refactor`/`perf`/`docs` commit that only touches code added earlier in the *same* branch is invisible in the base branch's net diff, which shows only the final feature. `get_branch_churn_subjects` flags such commits via hunk-level `git blame` of each parent (every pre-image line it edits or deletes was introduced branch-locally; pure additions never count). They are threaded through `build_mr_prompt_input` → `_pr_draft.draft_body` into a trailing `### Intra-branch refinements` block that the prompts fold into the feature being refined rather than emitting standalone sections. Best-effort: a git failure or a branch over 50 commits yields none.
-
-## pip-installable CLI (`_launcher.py` + `_build_backend.py`)
-
-The same `waxmard-git-ai` package that ships the Python library also exposes the `git-ai` / `aigit` console scripts (`[project.scripts]`). There is **no Python reimplementation**: the launcher `execvpe`s `bash` on the wheel-bundled CLI.
-
-The canonical Bash lives at the repo root (`bin/`, `lib/`) — shared with the npm package and `make install` — so it cannot sit inside the package where the wheel needs it. The **in-tree PEP 517 backend** (`_build_backend.py`, wired via `build-backend = "_build_backend"` + `backend-path = ["."]`) copies `bin/` + `lib/` into `python/git_ai/_sh/{bin,lib}` on every build, so the bundled Bash is fresh build output and never drifts (`_sh/` is gitignored; `MANIFEST.in` grafts the root Bash into the sdist so from-sdist builds can re-copy).
-
-The Bash layer resolves its sibling assets through **`GIT_AI_PKG_DIR`** (defined in `lib/ai-common.sh`, default = the repo-layout sibling `python/git_ai`); the launcher overrides it to the installed package dir so the wheel's flattened layout resolves. npm and `make install` hit the default and are unaffected. The `python` CI workflow builds the wheel, asserts `git_ai/_sh/` is bundled, then `pip install`s it and runs `git-ai providers` from outside the repo to prove the chain.
