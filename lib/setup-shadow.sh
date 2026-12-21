@@ -3,12 +3,14 @@
 # Sourced by lib/setup.sh (umbrella).
 
 # A stale @waxmard/git-wax npm global may shadow this install on PATH; offer to
-# remove it. Silent when npm or the package is absent.
+# remove it. Silent when npm or the package is absent, or when that npm copy is
+# the one running.
 _setup_check_shadow() {
   command -v npm >/dev/null 2>&1 || return 0
   local groot
   groot=$(npm root -g 2>/dev/null) || return 0
   [[ -n "$groot" && -d "$groot/@waxmard/git-wax" ]] || return 0
+  [[ "${BASH_SOURCE[0]}" -ef "$groot/@waxmard/git-wax/lib/setup-shadow.sh" ]] && return 0
 
   printf 'Heads up: an npm-global git-wax is also installed:\n'
   printf '  %s\n' "$groot/@waxmard/git-wax"
