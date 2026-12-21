@@ -12,7 +12,7 @@ make install        # symlink git-wax into ~/.local/bin (edits are live) + insta
 make sync           # uv sync — install Python dev deps
 ```
 
-`make install` symlinks the scripts, so your edits to `bin/`, `lib/`, and `python/` take effect immediately — no reinstall between changes. If `which git-wax` doesn't resolve to `~/.local/bin/git-wax`, an older install is shadowing it on PATH; `make install` warns when it detects this, and `git-wax setup` offers to remove a stale `waxmard-git-ai` npm global.
+`make install` symlinks the scripts, so your edits to `bin/`, `lib/`, and `python/` take effect immediately — no reinstall between changes. If `which git-wax` doesn't resolve to `~/.local/bin/git-wax`, an older install is shadowing it on PATH; `make install` warns when it detects this, and `git-wax setup` offers to remove a stale `@waxmard/git-wax` npm global.
 
 ## Development commands
 
@@ -73,4 +73,4 @@ See [`lib/AGENTS.md`](lib/AGENTS.md) for the setup-wizard internals and [`python
 
 ## Releases
 
-Releases are fully automated — **you do not tag or publish manually.** Day-to-day work merges into `dev`. When `dev` is promoted to `main`, release-please (which targets `main`) opens a release PR derived from the conventional commits; merging that PR tags the version, and the npm (`@waxmard/git-wax`) and PyPI (`waxmard-git-ai`) packages publish automatically on the tag.
+Releases are fully automated — **you do not tag or publish manually.** Day-to-day work merges into `dev`. When `dev` is promoted to `main`, release-please (which targets `main`) opens a release PR derived from the conventional commits; merging that PR tags the version. A `v*` tag publishes npm (`@waxmard/git-wax`) and the Homebrew tap; a separate `waxmard-git-ai-v*` tag publishes PyPI (`waxmard-git-ai`) when `python/` changed.
