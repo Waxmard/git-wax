@@ -5,6 +5,7 @@ import subprocess
 import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Literal
 
 from ._branch_name import derive_branch_name
 from ._git import (
@@ -30,6 +31,21 @@ from ._git_branch import (
 from ._pr_prompt_build import DiffScope
 
 _LEGACY_CACHE_MAX_AGE_DAYS = 90
+
+_Redescribe = Literal["rewritten", "base_merged"]
+
+_UNCHANGED_WARNINGS: dict[_Redescribe, str] = {
+    "rewritten": "branch was rewritten (rebase/amend) but its content is unchanged — "
+    "reusing cached output.",
+    "base_merged": "base branch was merged in but this branch's content is unchanged — "
+    "reusing cached output.",
+}
+_CHANGED_WARNINGS: dict[_Redescribe, str] = {
+    "rewritten": "branch history was rewritten (rebase/amend) since the last run; "
+    "regenerating from the full branch diff.",
+    "base_merged": "base branch was merged in since the last run; "
+    "regenerating from the full branch diff.",
+}
 
 
 @dataclass
@@ -212,6 +228,7 @@ def _rewritten_cache_check(
     repo_path: Path,
     git_dir: str,
     *,
+    reason: _Redescribe,
     base_ref: str | None,
     base_branch: str,
     current_branch: str | None,
@@ -224,14 +241,8 @@ def _rewritten_cache_check(
         and current_branch
         and content_id == load_cached_content_id(git_dir, current_branch, base_branch)
     )
-    warning = (
-        "branch was rewritten (rebase/amend) but its content is unchanged — "
-        "reusing cached output."
-        if unchanged
-        else "branch history was rewritten (rebase/amend) since the last run; "
-        "regenerating from the full branch diff."
-    )
-    return content_id, warning, unchanged
+    warnings = _UNCHANGED_WARNINGS if unchanged else _CHANGED_WARNINGS
+    return content_id, warnings[reason], unchanged
 
 
 def _is_stale_branch_cache(repo_path: Path, base_ref: str, cached_sha: str) -> bool:
@@ -300,7 +311,7 @@ def _resolve_cache_state(
     existing_pr: str | None,
     previous_head_sha: str | None,
     fresh: bool,
-) -> tuple[str | None, str, bool, bool]:
+) -> tuple[str | None, str, _Redescribe | None, bool]:
     cached_pr: str | None = None
     cached_sha: str | None = None
     if not fresh and current_branch:
@@ -320,7 +331,7 @@ def _resolve_cache_state(
                 f"previous_head_sha to describe the whole branch, or with fresh=True "
                 f"to also drop the cached wording."
             )
-        return effective_existing, previous_head_sha, False, False
+        return effective_existing, previous_head_sha, None, False
     if (
         not fresh
         and current_branch
@@ -333,14 +344,17 @@ def _resolve_cache_state(
             branch_cache_dir(git_dir, current_branch, base_branch),
             ignore_errors=True,
         )
-        return existing_pr, base_branch, False, True
+        return existing_pr, base_branch, None, True
     if cached_sha:
         if git_ref_exists(repo_path, cached_sha) and git_is_ancestor(
             repo_path, cached_sha, "HEAD"
         ):
-            return effective_existing, cached_sha, False, False
-        return effective_existing, base_branch, True, False
-    return effective_existing, base_branch, False, False
+            fork = git_merge_base(repo_path, base_ref, "HEAD") if base_ref else None
+            if fork and not git_is_ancestor(repo_path, fork, cached_sha):
+                return effective_existing, base_branch, "base_merged", False
+            return effective_existing, cached_sha, None, False
+        return effective_existing, base_branch, "rewritten", False
+    return effective_existing, base_branch, None, False
 
 
 def _comparable_base_ref(
@@ -399,7 +413,7 @@ def prepare_repo_pr_context(
     prune_pr_cache(git_dir)
 
     base_ref = _best_base_ref(repo_path, base_branch)
-    effective_existing, input_base, history_rewritten, stale_cache_dropped = (
+    effective_existing, input_base, redescribe, stale_cache_dropped = (
         _resolve_cache_state(
             repo_path,
             git_dir,
@@ -445,10 +459,11 @@ def prepare_repo_pr_context(
         git_dir, current_branch, base_branch, effective_existing
     )
 
-    if history_rewritten:
+    if redescribe:
         content_id, warning, rewritten_unchanged = _rewritten_cache_check(
             repo_path,
             git_dir,
+            reason=redescribe,
             base_ref=base_ref,
             base_branch=base_branch,
             current_branch=current_branch,

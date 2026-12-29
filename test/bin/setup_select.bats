@@ -1339,3 +1339,85 @@ _curl_code_stub() { # DIR CODE
   assert_success
   assert_output --partial "STORED:[sk-real-key]"
 }
+
+@test "_setup_prompt_api_key: a failed keychain save stores the key nowhere" {
+  local stub; stub="$(mktemp -d)"
+  _curl_code_stub "$stub" 200
+  run bash -c '
+    export PATH="'"${stub}"':$PATH"
+    source "'"${REPO_ROOT}"'/lib/ai-common.sh"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    store_api_key() { return 1; }
+    persist_key_to_rc() { printf "RC\n"; }
+    printf "sk-secret-key\n1\n" | _setup_prompt_api_key openai-api openai-api-key OPENAI_API_KEY "OpenAI API"
+  '
+  rm -rf "$stub"
+  assert_success
+  assert_output --partial "the key was not stored"
+  refute_output --partial "RC"
+  refute_output --partial "sk-secret-key"
+}
+
+# --- _setup_action_reset: the other saved settings ---
+
+_reset() { # ANSWERS -> runs _setup_action_reset with _setup_fresh stubbed
+  run bash -c '
+    source "'"${REPO_ROOT}"'/lib/ai-common.sh"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    _setup_fresh() { printf "FRESH\n"; }
+    printf "$1" | _setup_action_reset "$2"
+  ' _ "$1" "$CONF"
+}
+
+_conf_with_settings() {
+  cat >"$CONF" <<'EOF'
+[gemini-api]
+gemini-x
+
+[codex]
+deny_dirs = /x
+gpt-x
+
+[openai-api]
+base_url = https://h/v1
+deepseek-x
+
+[vertex]
+region = global
+EOF
+}
+
+@test "_setup_action_reset: no second question without other settings" {
+  printf '[gemini-api]\ngemini-x\n' >"$CONF"
+  _reset 'y\n'
+  assert_success
+  refute_output --partial "These settings are also saved"
+  assert_output --partial "FRESH"
+}
+
+@test "_setup_action_reset: lists the other settings and keeps them by default" {
+  _conf_with_settings
+  cp "$CONF" "${CONF}.before"
+  _reset 'y\n\n'
+  assert_success
+  assert_line "  Blocked folders  codex: /x"
+  assert_line "  Custom host      https://h/v1"
+  assert_line "  Vertex AI        region"
+  assert_line "Kept."
+  cmp "$CONF" "${CONF}.before"
+}
+
+@test "_setup_action_reset: a second yes removes every section holding settings" {
+  _conf_with_settings
+  _reset 'y\ny\n'
+  assert_success
+  assert_line "Cleared."
+  assert_equal "$(cat "$CONF")" $'[gemini-api]\ngemini-x'
+}
+
+@test "_setup_seed_default_provider: follows the vertex family that has a pin" {
+  printf '[vertex-gemini@p]\ngemini-x\n' >"$CONF"
+  _setup_seed_default_provider vertex "$CONF"
+  run get_last_provider commit
+  assert_output "vertex-gemini@p"
+}

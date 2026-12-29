@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from ._git import (
-    _DIFF_FILE_HEADER,
+    _diff_header_paths,
     _git,
     _git_try,
     git_is_ancestor,
@@ -375,9 +375,9 @@ def _commit_preimage_ranges(
     ranges: list[tuple[str, int, int]] = []
     current_a: str | None = None
     for line in diff.splitlines():
-        header_match = _DIFF_FILE_HEADER.match(line)
-        if header_match:
-            current_a = header_match.group("a")
+        paths = _diff_header_paths(line)
+        if paths:
+            current_a = paths[0]
             continue
         if line.startswith("@@") and current_a is not None:
             hunk = _HUNK_RE.match(line)

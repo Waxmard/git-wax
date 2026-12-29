@@ -17,7 +17,7 @@ FILE_DIFF_LIMIT_BYTES = 50_000
 
 def _git(repo_path: str | Path, *args: str) -> str:
     result = subprocess.run(
-        ["git", *args],
+        ["git", "-c", "core.quotepath=off", *args],
         cwd=str(repo_path),
         capture_output=True,
         text=True,
@@ -31,7 +31,7 @@ def _git(repo_path: str | Path, *args: str) -> str:
 
 def _git_try(repo_path: str | Path, *args: str, errors: str = "replace") -> str | None:
     result = subprocess.run(
-        ["git", *args],
+        ["git", "-c", "core.quotepath=off", *args],
         cwd=str(repo_path),
         capture_output=True,
         text=True,
@@ -45,7 +45,7 @@ def _git_try(repo_path: str | Path, *args: str, errors: str = "replace") -> str 
 
 def _git_output_fits(repo_path: str | Path, max_bytes: int, *args: str) -> bool:
     process = subprocess.Popen(
-        ["git", *args],
+        ["git", "-c", "core.quotepath=off", *args],
         cwd=str(repo_path),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -336,7 +336,23 @@ def format_file_diffs(files: Iterable[tuple[str, str, str]]) -> str:
     )
 
 
-_DIFF_FILE_HEADER = re.compile(r"^diff --git a/(?P<a>.+?) b/(?P<b>.+)$")
+_DIFF_FILE_HEADER = re.compile(
+    r'^diff --git (?P<a>"a/(?:[^"\\]|\\.)*"|a/.+?) (?P<b>"b/(?:[^"\\]|\\.)*"|b/.+)$'
+)
+
+
+def _unquote_diff_path(token: str) -> str:
+    if token.startswith('"'):
+        raw = token[1:-1].encode("utf-8", "replace").decode("unicode_escape")
+        token = raw.encode("latin-1").decode("utf-8", "replace")
+    return token[2:]
+
+
+def _diff_header_paths(line: str) -> tuple[str, str] | None:
+    match = _DIFF_FILE_HEADER.match(line)
+    if match is None:
+        return None
+    return _unquote_diff_path(match["a"]), _unquote_diff_path(match["b"])
 
 
 def _diff_file_counts(diff: str) -> list[tuple[str, int, int, bool]]:
@@ -351,10 +367,10 @@ def _diff_file_counts(diff: str) -> list[tuple[str, int, int, bool]]:
             files.append((current_path, insertions, deletions, binary))
 
     for line in diff.splitlines():
-        header_match = _DIFF_FILE_HEADER.match(line)
-        if header_match:
+        paths = _diff_header_paths(line)
+        if paths:
             flush()
-            current_path = header_match.group("b")
+            current_path = paths[1]
             insertions = 0
             deletions = 0
             binary = False

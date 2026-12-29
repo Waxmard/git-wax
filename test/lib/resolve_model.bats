@@ -52,3 +52,16 @@ teardown() {
   assert_failure
   assert_output --partial "could not determine a model"
 }
+
+@test "run_provider: stops before any request when no model can be chosen" {
+  mkdir -p "${TEST_XDG}/git-wax" "${TEST_XDG}/bin"
+  printf '[openai-api]\nbase_url = https://h.test/v1\n' >"${TEST_XDG}/git-wax/options.conf"
+  write_stub "${TEST_XDG}/bin/curl" <<EOF
+#!/usr/bin/env bash
+touch "${TEST_XDG}/curl-called"
+EOF
+  OPENAI_API_KEY=k PATH="${TEST_XDG}/bin:$PATH" run run_provider commit openai-api "prompt" "input"
+  assert_failure
+  assert_output --partial "could not determine a model"
+  [ ! -e "${TEST_XDG}/curl-called" ]
+}

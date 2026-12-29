@@ -542,3 +542,12 @@ def test_parse_commit_response_preserves_mid_sentence_path_and_issue_refs() -> N
         "dropped valid lines.\n\n"
         "```\n# comment inside code fence\n```"
     )
+
+
+def test_parse_commit_response_keeps_headings_and_rules_above_an_end_marker() -> None:
+    body = "feat: x\n\nIntro.\n\n## Migration\nRun it.\n\n---\nDone."
+    assert (
+        parse_commit_response(f"===COMMIT===\n{body}\n===END===\nBabble.")
+        == parse_commit_response(f"Reasoning:\n{body}\n===END===\nBabble.")
+        == body
+    )

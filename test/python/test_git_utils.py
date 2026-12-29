@@ -856,3 +856,29 @@ def test_branch_content_id_cap_ignores_merge_commits(tmp_path: Path) -> None:
     )
 
     assert branch_content_id(repo, "main", max_commits=2) is not None
+
+
+def test_derive_diff_stat_decodes_git_quoted_paths() -> None:
+    diff = (
+        "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-x\n+y\n"
+        'diff --git "a/caf\\303\\251.txt" "b/caf\\303\\251.txt"\n@@ -0,0 +1 @@\n+z\n'
+        'diff --git "a/t\\t\\"q\\".txt" "b/t\\t\\"q\\".txt"\n@@ -1 +0,0 @@\n-z\n'
+    )
+    assert largest_diff_files(diff) == [
+        ("a.txt", 1, 1),
+        ("café.txt", 1, 0),
+        ('t\t"q".txt', 0, 1),
+    ]
+    assert "café.txt" in derive_diff_stat(diff)
+
+
+def test_get_diff_shows_non_ascii_paths(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_repo(repo)
+    subprocess.run(
+        ["git", "commit", "--allow-empty", "-m", "init"], cwd=repo, check=True
+    )
+    _commit_files(repo, {"café.txt": "x\n"}, "feat")
+
+    assert "b/café.txt" in get_diff(repo, "HEAD~1", three_dot=False)

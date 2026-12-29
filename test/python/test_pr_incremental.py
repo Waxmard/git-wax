@@ -757,3 +757,37 @@ def test_prepare_drops_cache_when_unmerged_branch_reused_unrelated(
 
     assert ctx.existing_pr is None
     assert ctx.input_base == "main"
+
+
+def _merge_moved_main(repo: Path) -> None:
+    subprocess.run(["git", "checkout", "main"], cwd=repo, check=True)
+    _commit(repo, "other.txt", "x\n", "chore: main moves")
+    subprocess.run(["git", "checkout", "feature/test"], cwd=repo, check=True)
+    subprocess.run(["git", "merge", "--no-edit", "main"], cwd=repo, check=True)
+
+
+def test_prepare_after_base_merge_leaves_out_the_base_commits(tmp_path: Path) -> None:
+    repo = _rebase_repo(tmp_path)
+    _seed_cache(repo)
+    _merge_moved_main(repo)
+    _commit(repo, "new.txt", "n\n", "feat: add new")
+
+    ctx = prepare_repo_pr_context(repo, base_branch="main")
+
+    assert ctx.diff_scope == "branch"
+    assert ctx.existing_pr == "feat: cached title\n\ncached body"
+    assert "other.txt" not in ctx.diff
+    assert "chore: main moves" not in ctx.commit_log
+    assert "new.txt" in ctx.diff
+    assert any("base branch was merged in since" in w for w in ctx.warnings)
+
+
+def test_prepare_reuses_cache_after_a_base_merge_alone(tmp_path: Path) -> None:
+    repo = _rebase_repo(tmp_path)
+    _seed_cache(repo)
+    _merge_moved_main(repo)
+
+    ctx = prepare_repo_pr_context(repo, base_branch="main")
+
+    assert ctx.no_changes is True
+    assert ctx.existing_pr == "feat: cached title\n\ncached body"

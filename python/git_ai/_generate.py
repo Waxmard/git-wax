@@ -406,24 +406,28 @@ def _strip_commit_continuation(text: str, *, wrapped: bool = False) -> str:
     return text
 
 
+_END_MARKER_RE = re.compile(r"={2,} *END *={2,}[ \t]*$", re.MULTILINE)
+
+
+def _finish_commit_payload(payload: str, *, wrapped: bool) -> str:
+    finished = _finish_payload(payload, wrapped=wrapped)
+    if _END_MARKER_RE.search(payload):
+        return finished
+    return _strip_commit_continuation(finished, wrapped=wrapped)
+
+
 def _extract_commit_message(text: str) -> str:
     lines = text.split("\n")
     idx = _marker_index(lines, _COMMIT_MARKER)
     if idx >= 0:
         wrapped = _fence_open_at(lines[:idx])
-        after = _strip_commit_continuation(
-            _finish_payload("\n".join(lines[idx + 1 :]), wrapped=wrapped),
-            wrapped=wrapped,
-        )
+        after = _finish_commit_payload("\n".join(lines[idx + 1 :]), wrapped=wrapped)
         if after:
             return after
     for i, line in enumerate(lines):
         if _COMMIT_SUBJECT_RE.match(line.strip()):
             wrapped = _fence_open_at(lines[:i])
-            return _strip_commit_continuation(
-                _finish_payload("\n".join(lines[i:]), wrapped=wrapped),
-                wrapped=wrapped,
-            )
+            return _finish_commit_payload("\n".join(lines[i:]), wrapped=wrapped)
     return text
 
 
@@ -503,6 +507,9 @@ def enforce_subject_limit(message: str, limit: int = SUBJECT_LIMIT) -> SubjectTr
 BODY_WRAP_WIDTH = 72
 _PARAGRAPH_BREAK_RE = re.compile(r"(\n[ \t]*\n)")
 _LIST_ITEM_RE = re.compile(r"(?:[-*+]|\d+[.)]) ")
+_BLOCK_LINE_RE = re.compile(
+    r"#{1,6}[ \t]+\S|\|.+\|[ \t]*$|(?:-{3,}|\*{3,}|_{3,})[ \t]*$"
+)
 _TRAILER_LINE_RE = re.compile(r"[A-Za-z][A-Za-z0-9-]*:(?: \S.*)?")
 _FENCE_DELIM_RE = re.compile(r"[ \t]*((`|~)\2{2,})(.*)")
 _FENCE_ANY_RE = re.compile(r"`{3,}|~{3,}")
@@ -528,7 +535,10 @@ def _reflowable(lines: list[str], is_last: bool) -> bool:
     if is_last and all(_TRAILER_LINE_RE.fullmatch(ln) for ln in lines):
         return False
     return all(
-        ln[:1].strip() and not _LIST_ITEM_RE.match(ln) and not _FENCE_ANY_RE.search(ln)
+        ln[:1].strip()
+        and not _LIST_ITEM_RE.match(ln)
+        and not _BLOCK_LINE_RE.match(ln)
+        and not _FENCE_ANY_RE.search(ln)
         for ln in lines
     )
 

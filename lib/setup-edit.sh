@@ -1,12 +1,23 @@
 #!/bin/bash
 # setup-edit.sh - git-wax setup: config overview + in-place edit actions (conf_*-driven). Sourced via lib/setup.sh.
 
+# _conf_target CONF — print the file a write to CONF must land on: the link's
+# target when CONF is a symlink, so the final mv never replaces the link.
+_conf_target() {
+  if [[ -L "$1" ]]; then
+    "${GIT_WAX_PYTHON:-python3}" -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
 # Apply a surgical conf filter (conf_add_section / conf_remove_section / …) to
 # CONF in place via a temp file, so a failed edit never truncates the config.
 _conf_apply() {
   local conf="$1"
   shift
   local tmp
+  conf=$(_conf_target "$conf") || return 1
   # Temp file in the target's own dir so `mv` is a same-filesystem atomic rename
   # (a bare mktemp lands in $TMPDIR and degrades to a cross-device copy+delete).
   tmp=$(mktemp "$(dirname "$conf")/git-wax-conf.XXXXXX") || { printf 'edit failed (mktemp)\n' >&2; return 1; }
@@ -23,7 +34,8 @@ _conf_apply() {
 # never leaves a truncated or empty config. Used by the fresh-setup paths, where
 # `>"$conf"` would truncate before the new content lands.
 _conf_write_fresh() {
-  local conf="$1" tmp
+  local conf tmp
+  conf=$(_conf_target "$1") || return 1
   # Same-filesystem temp (see _conf_apply) so the mv below is an atomic rename.
   tmp=$(mktemp "$(dirname "$conf")/git-wax-conf.XXXXXX") || { printf 'write failed (mktemp)\n' >&2; return 1; }
   if cat >"$tmp"; then
@@ -32,6 +44,122 @@ _conf_write_fresh() {
     rm -f "$tmp"
     return 1
   fi
+}
+
+# _setup_saved_settings CONF
+# Print one row per setting a reset can keep or clear (blocked folders, custom
+# host, vertex keys); nothing when CONF has none.
+_setup_saved_settings() {
+  local conf="$1" s key value seen=$'\n'
+  local -a secs=() names=()
+  while IFS= read -r s; do
+    [[ "$seen" != *$'\n'"$s"$'\n'* ]] || continue
+    seen+="$s"$'\n'
+    secs+=("$s")
+    value=$(vertex_config_value "$s" deny_dirs)
+    [[ -n "$value" ]] && printf '  %-16s %s: %s\n' 'Blocked folders' "$s" "$value"
+  done < <(conf_section_providers <"$conf")
+
+  value=$(vertex_config_value openai-api base_url)
+  [[ -n "$value" ]] && printf '  %-16s %s\n' 'Custom host' "$value"
+
+  [[ -n "$(_setup_current_vertex_projects "$conf")" ]] && names+=(projects)
+  for key in account region credentials; do
+    for s in vertex ${secs[@]+"${secs[@]}"}; do
+      case "$s" in vertex | vertex-*) ;; *) continue ;; esac
+      [[ -n "$(vertex_config_value "$s" "$key")" ]] && { names+=("$key"); break; }
+    done
+  done
+  [[ ${#names[@]} -gt 0 ]] && printf '  %-16s %s\n' 'Vertex AI' "$(_join_comma "${names[@]}")"
+  return 0
+}
+
+# _setup_clear_saved_settings CONF
+# Remove every section holding settings, and all vertex ones. Whole sections go,
+# so a model pinned for a custom host can never be sent to the default one.
+_setup_clear_saved_settings() {
+  local conf="$1" s
+  local -a secs=(vertex)
+  while IFS= read -r s; do secs+=("$s"); done < <(conf_section_providers <"$conf")
+  for s in "${secs[@]}"; do
+    case "$s" in
+      vertex | vertex-*) ;;
+      *) conf_section_has_settings "$s" <"$conf" || continue ;;
+    esac
+    _conf_apply "$conf" conf_remove_section "$s" || return 1
+  done
+  _SETUP_READY_CACHE=$'\n'
+}
+
+# _setup_write_config CONF
+# Write the "provider:model" lines on stdin as CONF's pins. An existing file
+# keeps its settings and comments: a copy is edited section by section and
+# replaces CONF only once every edit worked.
+_setup_write_config() {
+  local conf="$1" copy st=0
+  if [[ ! -r "$conf" || ! -s "$conf" ]]; then
+    render_options_conf | _conf_write_fresh "$conf"
+    return
+  fi
+  copy=$(mktemp "$(dirname "$conf")/git-wax-conf.XXXXXX") || return 1
+  cat "$conf" >"$copy" && _setup_merge_pins "$copy" && _conf_write_fresh "$conf" <"$copy" || st=1
+  rm -f "$copy"
+  return "$st"
+}
+
+# _setup_merge_pins COPY
+# Apply the "provider:model" lines on stdin to COPY. Sections not named there
+# lose their pins, and go entirely unless they hold settings or are a vertex
+# profile.
+_setup_merge_pins() {
+  local copy="$1" line p s m key seen=$'\n' mseen
+  local -a lines=() old=(vertex) models=()
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ -n "${line%%:*}" ]] && lines+=("$line")
+  done
+  while IFS= read -r s; do old+=("$s"); done < <(conf_section_providers <"$copy")
+
+  # Per-project sections carry the project now; a shared key would expand or
+  # retarget them.
+  for line in ${lines[@]+"${lines[@]}"}; do
+    [[ "${line%%:*}" == vertex-*@* ]] || continue
+    for s in vertex vertex-gemini vertex-anthropic; do
+      for key in project projects; do
+        _conf_apply "$copy" conf_remove_section_setting "$s" "$key" || return 1
+      done
+    done
+    break
+  done
+
+  for line in ${lines[@]+"${lines[@]}"}; do
+    p="${line%%:*}"
+    [[ "$seen" != *$'\n'"$p"$'\n'* ]] || continue
+    seen+="$p"$'\n'
+    models=()
+    mseen=$'\n'
+    for m in "${lines[@]}"; do
+      [[ "$m" == "$p":?* ]] || continue
+      m="${m#*:}"
+      [[ "$mseen" != *$'\n'"$m"$'\n'* ]] || continue
+      mseen+="$m"$'\n'
+      models+=("$m")
+    done
+    if _setup_conf_has_section "$copy" "$p"; then
+      _conf_apply "$copy" conf_set_section_models "$p" ${models[@]+"${models[@]}"} || return 1
+    else
+      _conf_apply "$copy" conf_add_section "$p" ${models[@]+"${models[@]}"} &&
+        _setup_vertex_mirror_alias "$copy" "$p" || return 1
+    fi
+  done
+
+  for s in "${old[@]}"; do
+    [[ "$seen" != *$'\n'"$s"$'\n'* ]] || continue
+    if [[ "$s" == vertex-*@* ]] || conf_section_has_settings "$s" <"$copy"; then
+      _conf_apply "$copy" conf_set_section_models "$s" || return 1
+    else
+      _conf_apply "$copy" conf_remove_section "$s" || return 1
+    fi
+  done
 }
 
 # Join arguments with ", ".

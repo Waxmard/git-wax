@@ -464,13 +464,14 @@ source "${_SETUP_DIR}/setup-vertex.sh"
 # shellcheck source=lib/setup-shadow.sh
 source "${_SETUP_DIR}/setup-shadow.sh"
 
-# Replace the whole config by re-running the fresh flow (fast path first, so
-# detected providers are enabled with recommended models in one stroke).
-# Destructive — providers, models, and vertex settings are all rebuilt — so it
-# confirms first. Returns 0 when the reset ran, 1 when declined.
+# Start providers and models over by re-running the fresh flow (fast path first,
+# so detected providers are enabled with recommended models in one stroke).
+# Confirms first, then asks once whether the other saved settings go too; they
+# stay unless the user says yes. Returns 0 when the reset ran, 1 when declined
+# or when clearing failed.
 _setup_action_reset() {
-  local conf="$1" ans
-  _setup_read ans 'Replace your whole config (providers, models, vertex settings)? [y/N]: ' || ans=""
+  local conf="$1" ans saved
+  _setup_read ans 'Reset providers and models? [y/N]: ' || ans=""
   case "$ans" in
     y | Y | yes | Yes) ;;
     *)
@@ -478,6 +479,18 @@ _setup_action_reset() {
       return 1
       ;;
   esac
+  saved=$(_setup_saved_settings "$conf")
+  if [[ -n "$saved" ]]; then
+    printf '\nThese settings are also saved:\n%s\n' "$saved"
+    _setup_read ans 'Clear these too? [y/N]: ' || ans=""
+    case "$ans" in
+      y | Y | yes | Yes)
+        _setup_clear_saved_settings "$conf" || return 1
+        printf 'Cleared.\n'
+        ;;
+      *) printf 'Kept.\n' ;;
+    esac
+  fi
   printf '\n'
   _setup_fresh "$conf"
 }
@@ -527,15 +540,23 @@ _setup_edit_existing() {
 
 # Best-effort: seed the per-repo default so the next commit/pr has a pick ready
 # without prompting. Only meaningful inside a git repo. TOKEN is a wizard
-# provider token; the saved pick is its first concrete runnable provider —
-# profile-qualified for vertex, whose project lives in the profile.
+# provider token; the saved pick is its first provider with a pinned model, else
+# its first concrete runnable provider — profile-qualified for vertex, whose
+# project lives in the profile.
 _setup_seed_default_provider() {
-  local token="$1" conf="${2:-$(user_options_path)}" first pr
+  local token="$1" conf="${2:-$(user_options_path)}" first="" pr p
   git rev-parse --git-dir >/dev/null 2>&1 || return 0
-  first=$(_setup_expand_provider "$token" | head -n1)
-  if [[ "$token" == vertex ]]; then
-    pr=$(vertex_section_projects "$conf" | head -n1)
-    [[ -n "$pr" ]] && first="${first}@${pr}"
+  while IFS=: read -r p _; do
+    [[ "$p" == "$token" || ("$token" == vertex && "$p" == vertex-*) ]] || continue
+    first="$p"
+    break
+  done <<<"$(parse_user_options)"
+  if [[ -z "$first" ]]; then
+    first=$(_setup_expand_provider "$token" | head -n1)
+    if [[ "$token" == vertex ]]; then
+      pr=$(vertex_section_projects "$conf" | head -n1)
+      [[ -n "$pr" ]] && first="${first}@${pr}"
+    fi
   fi
   save_last_provider commit "$first"
   save_last_provider pr "$first"
@@ -553,10 +574,10 @@ _setup_fast_path() {
   local p c model recs pr
 
   # Vertex readiness came from somewhere — a prior config (the reset case) or
-  # the environment. Capture those settings BEFORE the overwrite so the fresh
-  # config stays self-sufficient; without this a reset would silently strand a
-  # "ready" vertex provider with no project to run against.
-  local carry_projects="" carry_account="" carry_region="" s
+  # the environment. Pin its projects into the config so it stays
+  # self-sufficient; without this a "ready" vertex provider would be stranded
+  # with no project to run against.
+  local carry_projects=""
   local -a projects=()
   case " ${ready[*]} " in *" vertex "*)
     # Project priority: the config's own per-project sections and project keys,
@@ -568,25 +589,8 @@ _setup_fast_path() {
     carry_projects="${carry_projects:-${SETUP_VERTEX_DETECTED:-}}"
     while IFS= read -r pr; do projects+=("$pr"); done \
       < <(_setup_split_projects "$carry_projects")
-    for s in vertex vertex-anthropic vertex-gemini; do
-      [[ -z "$carry_account" ]] && carry_account=$(vertex_resolve "$s" account)
-      [[ -z "$carry_region" ]] && carry_region=$(vertex_resolve "$s" region)
-    done
     ;;
   esac
-
-  # A profile carried above by its section suffix may target a different real
-  # GCP project via a hand-written `project =` override — capture that BEFORE
-  # the overwrite below, or the rewritten profile would silently point at the
-  # suffix itself instead of the project it used to run against.
-  local -a carry_overrides=()
-  local fam ov
-  for pr in "${projects[@]}"; do
-    for fam in vertex-gemini vertex-anthropic; do
-      ov=$(vertex_config_value "${fam}@${pr}" project)
-      [[ -n "$ov" && "$ov" != "$pr" ]] && carry_overrides+=("${fam}@${pr}"$'\t'"${ov}")
-    done
-  done
 
   printf 'Detected providers you can use right now — enabling them with recommended models:\n\n'
   local combos=""
@@ -610,22 +614,8 @@ _setup_fast_path() {
   local conf_dir
   conf_dir=$(dirname "$conf")
   mkdir -p "$conf_dir" || die "Cannot create config dir: $conf_dir"
-  printf '%s' "$combos" | render_options_conf | _conf_write_fresh "$conf" ||
+  printf '%s' "$combos" | _setup_write_config "$conf" ||
     die "Failed to write $conf"
-
-  # Restore the captured vertex settings into the shared [vertex] block, which
-  # every per-project section inherits from.
-  [[ -n "$carry_account" ]] && _conf_apply "$conf" conf_set_section_setting vertex account "$carry_account"
-  [[ -n "$carry_region" ]] && _conf_apply "$conf" conf_set_section_setting vertex region "$carry_region"
-
-  # Restore any per-profile project override onto the freshly written section —
-  # the profile was carried above by its suffix, so without this the rewrite
-  # would target that suffix as the project instead of what it actually named.
-  local entry
-  for entry in ${carry_overrides[@]+"${carry_overrides[@]}"}; do
-    _setup_conf_has_section "$conf" "${entry%%$'\t'*}" &&
-      _conf_apply "$conf" conf_set_section_setting "${entry%%$'\t'*}" project "${entry#*$'\t'}"
-  done
 
   printf '\nWrote %s\n' "$conf"
 
@@ -640,9 +630,9 @@ _setup_fast_path() {
   return 0
 }
 
-# Fresh, from-scratch configuration when no options.conf exists yet. Tries the
-# one-keystroke fast path first (enable everything already usable); only when
-# nothing is ready, or the user declines it, falls back to manual selection.
+# Configuration from scratch: no options.conf yet, or a confirmed reset. Tries
+# the fast path first (enable everything already usable); only when nothing is
+# ready does it fall back to manual selection.
 _setup_fresh() {
   local conf="$1"
   printf 'Configure which LLM providers and models git-wax offers in its picker.\n\n'
@@ -673,8 +663,7 @@ _setup_fresh() {
 }
 
 # Manual selection flow: the full status table, multi-provider pick, and
-# per-provider model picking. Reached when no provider is ready yet, or the
-# user declined the fast path.
+# per-provider model picking. Reached when no provider is ready yet.
 _setup_manual() {
   local conf="$1"
 
@@ -695,19 +684,25 @@ _setup_manual() {
 
   # Build provider:model lines for the chosen providers. Wizard tokens are
   # expanded to concrete providers here: each vertex model is routed to its
-  # internal provider by id.
-  local combos="" provider model c
+  # internal provider by id, once per project already configured.
+  local combos="" provider model c suffix
+  local -a projects=() suffixes=()
+  while IFS= read -r p; do projects+=("@$p"); done \
+    < <(_setup_split_projects "$(_setup_current_vertex_projects "$conf")")
   for provider in "${chosen[@]}"; do
     local got_model=""
+    suffixes=("")
+    [[ "$provider" == vertex && ${#projects[@]} -gt 0 ]] && suffixes=("${projects[@]}")
     while IFS= read -r model; do
       [[ -n "$model" ]] || continue
-      combos+="$(_setup_provider_for_model "$provider" "$model"):${model}"$'\n'
+      c=$(_setup_provider_for_model "$provider" "$model")
+      for suffix in "${suffixes[@]}"; do combos+="${c}${suffix}:${model}"$'\n'; done
       got_model=1
     done < <(_setup_pick_models "$provider")
     # A provider with no model picked still gets enabled (empty header is valid).
     if [[ -z "$got_model" ]]; then
       while IFS= read -r c; do
-        combos+="${c}:"$'\n'
+        for suffix in "${suffixes[@]}"; do combos+="${c}${suffix}:"$'\n'; done
       done < <(_setup_expand_provider "$provider")
     fi
   done
@@ -715,7 +710,7 @@ _setup_manual() {
   local conf_dir
   conf_dir=$(dirname "$conf")
   mkdir -p "$conf_dir" || die "Cannot create config dir: $conf_dir"
-  printf '%s' "$combos" | render_options_conf | _conf_write_fresh "$conf" ||
+  printf '%s' "$combos" | _setup_write_config "$conf" ||
     die "Failed to write $conf"
   printf 'Wrote %s\n' "$conf"
 

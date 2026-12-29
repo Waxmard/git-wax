@@ -152,6 +152,11 @@ def test_trailing_trailer_block_untouched() -> None:
     assert result.endswith(f"\n\n{trailer}")
 
 
+def test_headings_rules_and_tables_keep_their_lines() -> None:
+    message = "feat: x\n\n## Migration\nRun it.\n\n---\nDone.\n\n| a | b |\n| - | - |"
+    assert wrap_commit_body(message) == message
+
+
 def test_mid_body_colon_prose_still_wraps() -> None:
     prose = f"Verified: {LONG}"
     result = wrap_commit_body(f"feat: x\n\n{prose}\n\nRefs ABC-123")

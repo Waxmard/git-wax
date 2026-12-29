@@ -179,15 +179,38 @@ render_options_conf() {
 # shared [vertex] block, unrelated sections). This lets `git-wax setup` add or
 # remove providers/models without ever rewriting — and losing — the rest.
 
+# _conf_header VAR LINE — set VAR to the section name when LINE is a header, read the way
+# parse_user_options reads it (inline comment and padding ignored); non-zero otherwise.
+_conf_header() {
+  local __t
+  _trim_to __t "${2%%#*}"
+  [[ "$__t" =~ ^\[([^][]+)\]$ ]] || return 1
+  printf -v "$1" '%s' "${BASH_REMATCH[1]}"
+}
+
 # conf_section_providers
 # Emit the section names that name a real provider (skips the shared [vertex]
 # block and any non-provider headers), one per line, in file order.
 conf_section_providers() {
-  local line
+  local line name
   while IFS= read -r line || [[ -n "$line" ]]; do
-    [[ "$line" =~ ^\[(.+)\]$ ]] || continue
-    provider_is_valid "${BASH_REMATCH[1]}" && printf '%s\n' "${BASH_REMATCH[1]}"
+    _conf_header name "$line" || continue
+    provider_is_valid "$name" && printf '%s\n' "$name"
   done
+}
+
+# conf_section_has_settings SECTION — succeed when [SECTION] on stdin holds a key=value line.
+conf_section_has_settings() {
+  local target="$1" line name in_target=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if _conf_header name "$line"; then
+      in_target=0
+      [[ "$name" == "$target" ]] && in_target=1
+      continue
+    fi
+    [[ $in_target -eq 1 && "${line%%#*}" == *=* ]] && return 0
+  done
+  return 1
 }
 
 # conf_remove_section PROVIDER
@@ -195,11 +218,11 @@ conf_section_providers() {
 # lines are held until a kept line follows, so removing the last section also
 # drops the separator conf_add_section wrote before it.
 conf_remove_section() {
-  local target="$1" line in_target=0 blanks=""
+  local target="$1" line name in_target=0 blanks=""
   while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" =~ ^\[(.+)\]$ ]]; then
+    if _conf_header name "$line"; then
       in_target=0
-      [[ "${BASH_REMATCH[1]}" == "$target" ]] && in_target=1
+      [[ "$name" == "$target" ]] && in_target=1
     fi
     [[ $in_target -eq 1 ]] && continue
     if [[ -z "$line" ]]; then
@@ -234,12 +257,12 @@ conf_add_section() {
 conf_set_section_models() {
   local target="$1"
   shift
-  local line in_target=0 m
+  local line name t in_target=0 m
   while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" =~ ^\[(.+)\]$ ]]; then
+    if _conf_header name "$line"; then
       in_target=0
       printf '%s\n' "$line"
-      if [[ "${BASH_REMATCH[1]}" == "$target" ]]; then
+      if [[ "$name" == "$target" ]]; then
         in_target=1
         for m in "$@"; do printf '%s\n' "$m"; done
       fi
@@ -247,7 +270,8 @@ conf_set_section_models() {
     fi
     if [[ $in_target -eq 1 ]]; then
       # Keep settings / comments / blanks; drop the old model lines.
-      if [[ -z "$line" || "$line" == \#* || "$line" == *=* ]]; then
+      _trim_to t "${line%%#*}"
+      if [[ -z "$t" || "$t" == *=* ]]; then
         printf '%s\n' "$line"
       fi
       continue
@@ -261,11 +285,11 @@ conf_set_section_models() {
 # unchanged when the section or key isn't there.
 conf_remove_section_setting() {
   local target="$1" key="$2"
-  local line in_target=0 k
+  local line name in_target=0 k
   while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" =~ ^\[(.+)\]$ ]]; then
+    if _conf_header name "$line"; then
       in_target=0
-      [[ "${BASH_REMATCH[1]}" == "$target" ]] && in_target=1
+      [[ "$name" == "$target" ]] && in_target=1
       printf '%s\n' "$line"
       continue
     fi
@@ -286,9 +310,9 @@ conf_remove_section_setting() {
 conf_set_section_setting() {
   local target="$1" key="$2" value="$3"
   local newline="${key} = ${value}"
-  local line in_target=0 found=0 emitted=0 k blanks=""
+  local line name in_target=0 found=0 emitted=0 k blanks=""
   while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" =~ ^\[(.+)\]$ ]]; then
+    if _conf_header name "$line"; then
       # Leaving the target without having emitted: the key was new, so append
       # it at the section's end (before this next header) to keep models on top.
       if [[ $in_target -eq 1 && $emitted -eq 0 ]]; then
@@ -299,7 +323,7 @@ conf_set_section_setting() {
       blanks=""
       in_target=0
       printf '%s\n' "$line"
-      if [[ "${BASH_REMATCH[1]}" == "$target" ]]; then
+      if [[ "$name" == "$target" ]]; then
         in_target=1
         found=1
       fi

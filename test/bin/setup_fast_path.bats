@@ -167,3 +167,64 @@ EOF
   run get_last_provider commit
   assert_output "vertex-anthropic@env-proj"
 }
+
+@test "_setup_fast_path: reset keeps a custom host, its pin, and an undetected provider's block" {
+  cat >"$CONF" <<'EOF'
+# mine
+[codex]
+gpt-old
+deny_dirs = /x
+
+[claude-code]
+claude-old
+
+[openai-api]  # local
+base_url = https://h.test/v1
+deepseek-x
+EOF
+  run _fast "$CONF" openai-api
+  assert_success
+  assert_equal "$(cat "$CONF")" '# mine
+[codex]
+deny_dirs = /x
+
+[openai-api]  # local
+deepseek-x
+base_url = https://h.test/v1'
+}
+
+@test "_setup_fast_path: reset keeps a vertex profile's account and shared credentials" {
+  printf '[vertex]\ncredentials = /k.json\n\n[vertex-gemini@p]\naccount = a@x\ngemini-old\n' >"$CONF"
+  run _fast "$CONF" vertex
+  assert_success
+  source "${REPO_ROOT}/lib/ai-common.sh"
+  assert_equal "$(vertex_config_value vertex-gemini@p account)" "a@x"
+  assert_equal "$(vertex_config_value vertex credentials)" "/k.json"
+  run parse_user_options
+  assert_line "vertex-gemini@p:gemini-rec-test"
+  refute_line "vertex-gemini@p:gemini-old"
+}
+
+@test "_setup_fast_path: a family section added beside an alias targets the alias's project" {
+  printf '[vertex-gemini@acme]\nproject = acme-prod\ngemini-old\n' >"$CONF"
+  run _fast "$CONF" vertex
+  assert_success
+  source "${REPO_ROOT}/lib/ai-common.sh"
+  run vertex_resolve vertex-anthropic@acme project
+  assert_output "acme-prod"
+}
+
+@test "_setup_fresh: the manual flow pins a vertex model under the configured project" {
+  printf '[vertex-gemini@p]\naccount = a@x\ngemini-old\n' >"$CONF"
+  run env GIT_WAX_NO_SETUP_FAST=1 GIT_WAX_NO_FZF=1 bash -c '
+    source "'"${REPO_ROOT}"'/lib/ai-common.sh"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    _setup_status_table() { :; }
+    _setup_pick_providers() { printf "vertex\n"; }
+    _setup_pick_models() { printf "gemini-new\n"; }
+    _setup_ensure_auth() { :; }
+    _setup_fresh "'"$CONF"'" </dev/null
+  '
+  assert_success
+  assert_equal "$(cat "$CONF")" $'[vertex-gemini@p]\ngemini-new\naccount = a@x'
+}

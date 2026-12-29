@@ -14,7 +14,7 @@ teardown() {
 }
 
 # Write a `curl` stub that saves its argv and any `@file` payload, replies with
-# the heredoc body, and exits with $1.
+# the heredoc body and HTTP code $2 (default 200), and exits with $1.
 write_curl_stub() {
   {
     printf '#!/usr/bin/env bash\n'
@@ -22,7 +22,7 @@ write_curl_stub() {
     printf 'for a in "$@"; do case $a in @*) cp "${a#@}" "%s/curl-body";; esac; done\n' "$TEST_DIR"
     printf 'cat <<'\''BODY_EOF'\''\n'
     cat
-    printf 'BODY_EOF\nexit %s\n' "$1"
+    printf 'BODY_EOF\nprintf "\\n%s"\nexit %s\n' "${2:-200}" "$1"
   } | write_stub "${STUB_BIN}/curl"
 }
 
@@ -43,6 +43,34 @@ JSON
   PATH="${STUB_BIN}:$PATH" run _run_anthropic_api "claude-test" "prompt" "input" "k"
   assert_failure
   assert_output --partial "Anthropic API request failed"
+}
+
+@test "_run_anthropic_api: a rejected request reports the status and the API's message" {
+  write_curl_stub 0 401 <<'JSON'
+{"error":{"message":"invalid x-api-key"}}
+JSON
+  PATH="${STUB_BIN}:$PATH" run _run_anthropic_api "claude-test" "prompt" "input" "k"
+  assert_failure
+  assert_output --partial "Anthropic API request failed (HTTP 401): invalid x-api-key"
+}
+
+@test "_run_openai_compat_api: an error given as a plain string is reported" {
+  write_curl_stub 0 404 <<'JSON'
+{"error":"model not found"}
+JSON
+  PATH="${STUB_BIN}:$PATH" run _run_openai_compat_api "https://example.test/v1" "gpt-test" "prompt" "input" "k" "Example API"
+  assert_failure
+  assert_output --partial "(HTTP 404): model not found"
+}
+
+@test "_run_vertex_api: an error wrapped in a list is reported" {
+  write_curl_stub 0 403 <<'JSON'
+[{"error":{"message":"denied"}}]
+JSON
+  _vertex_access_token() { printf 'tok\n'; }
+  PATH="${STUB_BIN}:$PATH" run _run_vertex_api gemini "gemini-test" "prompt" "input" "proj" "global"
+  assert_failure
+  assert_output --partial "(HTTP 403): denied"
 }
 
 @test "_run_openai_compat_api: posts to BASE_URL/chat/completions and prints the content" {
