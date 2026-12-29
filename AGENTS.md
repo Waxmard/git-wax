@@ -42,6 +42,8 @@ git-wax pr codex --base main [--fresh]
 | `python/git_ai/` | Prompt assembly, response parsing/formatting, `.git/pr-cache`, `.git-ai-ignore`. The PyPI wheel ships only this library. |
 | `python/git_ai/prompts/*.txt` | Runtime prompts, all generated from `prompts/src/`. |
 | `prompts/src/`, `scripts/` | Prompt templates + the build/check and line-limit gates. |
+| `docs/configuration.md` | Hand-edited `options.conf` reference. |
+| `python/README.md` | Library docs, and the PyPI page. Use absolute links only. |
 
 Keep command logic in `bin/git-wax` and reusable helpers in `lib/`. `bin/git-wax` sources two umbrellas, `lib/ai-common.sh` and `lib/setup.sh`; source a new helper file from one of them, not from `bin/git-wax`. The exception is a file holding one whole subcommand (`lib/pull-all.sh`), which `bin/git-wax` sources directly.
 

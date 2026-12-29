@@ -86,9 +86,8 @@ _setup_ready_forget() {
 # Read one interactive answer into VAR, scrubbed. Every wizard prompt runs just
 # after an fzf picker, and fzf's bracketed-paste mode can outlive its exit, so a
 # paste arrives wrapped in \e[200~ … \e[201~. When the clipboard ends in a
-# newline the closing marker lands in the NEXT prompt's buffer — which is why
-# scrubbing only the key prompt left "Choice [1]:" reading "\e[201~1" and
-# silently not saving the key. Scrub every prompt, not just the paste one.
+# newline the closing marker lands in the NEXT prompt's buffer, so scrub every
+# prompt, not just the paste one.
 # Prompt-side output goes to stderr, matching `read -p`: several of these
 # prompts sit inside pickers whose stdout is the value channel. The escape is
 # tty-gated for the same reason `read -p` suppresses its prompt off a terminal
@@ -376,10 +375,9 @@ SETUP_PRESELECT_RECOMMENDED="'(recommended)"
 
 # maybe_first_run_setup TOOL
 # Launch the setup wizard the first time a user runs commit/pr with nothing
-# configured, mimicking Claude Code's first-run flow. No-ops (returns 0) when
-# anything is already configured, when not on an interactive tty, or when
-# explicitly disabled — so scripts and the lazygit capture path are never
-# interrupted.
+# configured. Returns 0 without launching when anything is already configured,
+# when not on an interactive tty, or when explicitly disabled — so scripts and
+# the lazygit capture path are never interrupted.
 maybe_first_run_setup() {
   local tool="$1"
   local conf sentinel
@@ -446,14 +444,12 @@ _setup_choose_provider() {
   _setup_select "$prompt" "$data"
 }
 
-# ---------------------------------------------------------------------------
 # Config overview + in-place edit actions live in setup-edit.sh, key/CLI
 # auth-assist in setup-auth.sh, the Vertex AI project discovery/picker + vertex
 # auth-assist in setup-vertex.sh, and the shadow-install detection in
 # setup-shadow.sh (all kept under the repo's per-file line limit). Sourced here
 # so the full wizard surface is available whether bin/git-wax or a test sources
 # setup.sh.
-# ---------------------------------------------------------------------------
 _source_dir _SETUP_DIR
 # shellcheck source=lib/setup-edit.sh
 source "${_SETUP_DIR}/setup-edit.sh"

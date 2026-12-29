@@ -1,6 +1,6 @@
 # Contributing to git-wax
 
-Thanks for helping improve git-wax. This guide covers local setup, the dev loop, and how changes get reviewed and released. For the architecture and module map, see the agent guides: [`lib/AGENTS.md`](lib/AGENTS.md) (Bash internals), [`python/AGENTS.md`](python/AGENTS.md) (package internals) and [`test/AGENTS.md`](test/AGENTS.md) (suites and gaps).
+Thanks for helping improve git-wax. This guide covers local setup, the dev loop, and how changes get reviewed and released. For the architecture and module map, see [`AGENTS.md`](AGENTS.md#layout) and the agent guides: [`lib/AGENTS.md`](lib/AGENTS.md) (Bash internals), [`python/AGENTS.md`](python/AGENTS.md) (package internals) and [`test/AGENTS.md`](test/AGENTS.md) (suites and gaps).
 
 ## Prerequisites
 
@@ -36,22 +36,12 @@ git-wax pr codex --base main   # Generates PR title/body against base branch
 git-wax pr codex --fresh       # Bypass per-branch PR cache
 ```
 
-## Project layout
-
-- **`bin/git-wax`** — the CLI entry point; command logic lives here as shell functions, except `pull-all` (`lib/pull-all.sh`).
-- **`lib/ai-common.sh`** — shared shell helpers: core helpers, plus the auth/discovery/config/provider split.
-- **`python/git_ai/`** — the provider-agnostic `waxmard-git-ai` Python package (prompt assembly, git helpers, PR cache). Zero LLM SDK dependencies. The PyPI wheel is the library only; the CLI ships through npm and Homebrew. See [`python/AGENTS.md`](python/AGENTS.md) for package internals.
-- **`AGENTS.md`** — the agent guide at each level (root, `lib/`, `python/`, `test/`).
-- **`test/bin/`, `test/lib/`** — BATS tests. **`test/python/`** — pytest.
-
-See [`lib/AGENTS.md`](lib/AGENTS.md) for the setup-wizard internals and [`python/AGENTS.md`](python/AGENTS.md) for PR caching and the branch-aware commit-prefix logic.
-
 ## Making a change
 
 1. **Branch off `dev`** (the default branch). PRs target `dev`; `main` is release-only.
 2. **Write code that matches the surrounding style** — `#!/bin/bash`, POSIX-leaning Bash, two-space indent, `snake_case` functions, `UPPERCASE` constants, fail-fast (`die`, `set -o pipefail`). Python is ruff-formatted with strict mypy.
 3. **Add tests.** New shell helpers get a `.bats` file in `test/bin/` or `test/lib/`; new Python gets a `test_*.py` in `test/python/`. Functions that need a live provider or real LLM call are intentionally left uncovered — see [`test/AGENTS.md`](test/AGENTS.md#intentionally-not-covered).
-4. **Update docs if behavior changed** — `README.md` for user-facing behavior, the relevant `AGENTS.md` for internals.
+4. **Update docs if behavior changed** — `README.md` or `docs/configuration.md` for CLI behavior, `python/README.md` for the library, the relevant `AGENTS.md` for internals.
 5. **Run the full local gate** (mirrors CI):
 
    ```bash

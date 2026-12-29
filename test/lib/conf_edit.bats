@@ -30,8 +30,6 @@ teardown() {
   rm -rf "$TEST_DIR"
 }
 
-# --- conf_section_providers ------------------------------------------------
-
 @test "conf_section_providers: lists provider sections, skips shared [vertex]" {
   run conf_section_providers <"$FIXTURE"
   assert_success
@@ -40,8 +38,6 @@ teardown() {
   assert_line 'vertex-gemini'
   refute_line 'vertex'
 }
-
-# --- conf_remove_section ---------------------------------------------------
 
 @test "conf_remove_section: drops only the target section" {
   run conf_remove_section codex <"$FIXTURE"
@@ -59,8 +55,6 @@ teardown() {
     conf_remove_section gemini-api >"${TEST_DIR}/out"
   cmp "$FIXTURE" "${TEST_DIR}/out"
 }
-
-# --- conf_add_section ------------------------------------------------------
 
 @test "conf_add_section: appends a new provider, preserves the rest" {
   run conf_add_section gemini-api gemini-3.1-pro-preview <"$FIXTURE"
@@ -82,8 +76,6 @@ teardown() {
   assert_line 'claude-code:claude-sonnet-4-6'
 }
 
-# --- conf_set_section_models ----------------------------------------------
-
 @test "conf_set_section_models: replaces models, keeps the rest of the section" {
   run conf_set_section_models codex gpt-5.4 <"$FIXTURE"
   assert_success
@@ -103,8 +95,6 @@ teardown() {
   assert_line 'projects = alpha, beta'
   assert_line '[vertex]'
 }
-
-# --- conf_set_section_setting ----------------------------------------------
 
 @test "conf_set_section_setting: inserts a new setting, keeps models" {
   run conf_set_section_setting vertex-gemini project my-proj <"$FIXTURE"
@@ -138,8 +128,6 @@ teardown() {
   assert_line 'project = acme'
 }
 
-# --- conf_remove_section_setting -------------------------------------------
-
 @test "conf_remove_section_setting: drops the key, keeps the section's other lines" {
   run conf_remove_section_setting vertex projects <"$FIXTURE"
   assert_success
@@ -163,8 +151,6 @@ teardown() {
   assert_line 'gemini-3.5-flash'
 }
 
-# --- headers with an inline comment -----------------------------------------
-
 @test "conf editors: a commented header still ends the section above it" {
   printf '[codex]\nm1\n\n[claude-code]  # work\nm2\n' >"${TEST_DIR}/c.conf"
 
@@ -184,8 +170,6 @@ m2'
   run conf_set_section_models codex new <"${TEST_DIR}/c.conf"
   assert_output $'[codex]\nnew\n  # indented note\ndeny_dirs = /x'
 }
-
-# --- symlinked config --------------------------------------------------------
 
 @test "_conf_apply and _conf_write_fresh: write through a symlink" {
   source "${REPO_ROOT}/lib/setup.sh"

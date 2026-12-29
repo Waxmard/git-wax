@@ -21,15 +21,11 @@ teardown() {
   unset XDG_CONFIG_HOME GIT_WAX_RECOMMENDED_MODELS_FILE
 }
 
-# --- explicit model passes through verbatim ---
-
 @test "resolve_model: explicit model is returned unchanged" {
   run resolve_model "commit" "vertex-anthropic" "claude-sonnet-4-6"
   assert_success
   assert_output "claude-sonnet-4-6"
 }
-
-# --- default (no explicit model) ---
 
 @test "resolve_model: default is the recommended model, not the first discovered" {
   mkdir -p "${TEST_XDG}/git-wax/models-cache"

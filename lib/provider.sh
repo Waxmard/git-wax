@@ -51,9 +51,8 @@ default_model_for_provider() {
   recommended_model "$2"
 }
 
-# Model IDs are no longer validated against a fixed list: an explicit model is
-# passed through verbatim (the provider API rejects a genuinely bad id at call
-# time). With no model, fall back to the per-provider default.
+# An explicit model is passed through verbatim (the provider API rejects a bad id).
+# With no model, fall back to the per-provider default.
 resolve_model() {
   local tool_name="$1"
   local provider="$2"
