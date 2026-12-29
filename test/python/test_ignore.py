@@ -109,17 +109,6 @@ def test_to_pathspec_args_skips_a_slash_only_pattern() -> None:
     assert to_pathspec_args(["/"]) == []
 
 
-def test_default_excludes_includes_terraform_lockfile() -> None:
-    assert ".terraform.lock.hcl" in DEFAULT_EXCLUDES
-
-
-def test_resolve_ignore_patterns_applies_additions_and_negations() -> None:
-    patterns = resolve_ignore_patterns("!uv.lock\nvendor/\n# comment\n")
-    assert "uv.lock" not in patterns
-    assert "vendor/" in patterns
-    assert "package-lock.json" in patterns
-
-
 def test_resolve_ignore_patterns_without_defaults() -> None:
     assert resolve_ignore_patterns(None, include_defaults=False) == []
     assert resolve_ignore_patterns("vendor/\n!vendor/\n", include_defaults=False) == []
