@@ -69,7 +69,7 @@ See [`lib/AGENTS.md`](lib/AGENTS.md) for the setup-wizard internals and [`python
 
 - **Conventional Commits are required** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `perf:`, `test:`, …). Releases are automated by release-please, which derives the version and changelog from commit types — a non-conforming message breaks the release.
 - Open PRs against `dev`, not `main`. Keep each PR focused; a green CI run is expected before review.
-- CI runs on every push and PR: BATS and the npm-pack smoke (`test.yml`), ShellCheck (`shellcheck.yml`), ruff + mypy + pytest + wheel smoke (`python.yml`), generated-prompt freshness (`prompts.yml`), the line cap and doc budgets (`line-limit.yml`), and a security scan (semgrep + trivy, `security.yml`).
+- CI runs on every push and PR: BATS and the npm-pack smoke (`test.yml`), ShellCheck (`shellcheck.yml`), ruff + mypy + pytest + wheel smoke (`python.yml`), generated-prompt freshness (`prompts.yml`), the line cap (`line-limit.yml`), and a security scan (semgrep + trivy, `security.yml`).
 
 ## Releases
 

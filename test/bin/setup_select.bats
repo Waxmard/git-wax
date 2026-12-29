@@ -1222,9 +1222,8 @@ _curl_code_stub() { # DIR CODE
 
 @test "_setup_prompt_api_key: stores the key when the pasted clipboard ended in a newline" {
   # The newline splits the bracketed-paste wrapper across two reads, so the
-  # closing marker lands in the *next* prompt's buffer, not the key's — the
-  # "Choice [1]:" read saw "\e[201~1", missed the keychain arm, and silently
-  # dropped the key. Every prompt scrubs now, not just the paste one.
+  # closing marker lands in the *next* prompt's buffer. Every prompt must
+  # scrub it, not just the paste one.
   local stub; stub="$(mktemp -d)"
   _curl_code_stub "$stub" 200
   run bash -c '

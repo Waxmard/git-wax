@@ -433,7 +433,7 @@ def get_branch_churn_subjects(
     to ``branch_base..HEAD``. Such a follow-up (``fix``/``refactor``/``perf``/
     ``docs`` on code added earlier in the same PR) is invisible from the base
     branch, whose net diff shows only the final feature. Pure additions never
-    count — they introduce code, so they keep their own section.
+    count — they introduce code, so they are never marked.
 
     ``classify_base`` defaults to ``branch_base``; pass the incremental base
     (e.g. a cached HEAD SHA) to classify only new commits while still treating

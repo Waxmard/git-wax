@@ -121,7 +121,7 @@ git-wax mr [...]   # alias for pr
 ```
 
 - Reads the commit log and diff against the base branch
-- Produces a Conventional Commits title + a markdown body structured by purpose (`## Overview`/`## Problem` → `## Change` → `## Verification`), scaled to the size of the change — a one-concern PR gets a few sentences and no headings at all
+- Produces a Conventional Commits title and a short Markdown body scaled to the change; a small one-concern PR gets a few sentences and no headings
 - Auto-detects the base branch from the remote default (falls back to `main`)
 - Use `--base` to override (e.g. `--base dev`)
 - Saves the generated output per current-branch/base-branch pair under `.git/pr-cache/`; subsequent runs with the same pair refine the previous result automatically

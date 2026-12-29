@@ -96,7 +96,7 @@ EOF
   assert_line "[vertex-anthropic@proj-a]"
   assert_line "[vertex-anthropic@proj-b]"
   assert_line "account = me@example.com"
-  # The projects list drove the old cross product; the sections are the record now.
+  # The sections are the record; the projects list is dropped.
   refute_output --partial "projects ="
 }
 

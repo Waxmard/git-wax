@@ -1,10 +1,9 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-# Models are no longer validated against a fixed catalog: an explicit model is
-# passed through verbatim, and the default (when none is given) is the tool's
-# last saved pick, else the family's recommended model. Discovery never picks
-# the default.
+# An explicit model is passed through verbatim, and the default (when none is
+# given) is the tool's last saved pick, else the family's recommended model.
+# Discovery never picks the default.
 setup() {
   load_bats_libs
   TEST_REPO="$(make_test_repo)"
