@@ -16,7 +16,7 @@ make hooks          # Install git hooks via lefthook (also run by make install)
 make lint           # shellcheck all scripts
 make test           # BATS unit tests
 make line-limit     # Per-file line cap (override with GIT_WAX_LINE_LIMIT)
-make prompts-build  # Regenerate the pr-*.txt prompts; prompts-check is the CI gate
+make prompts-build  # Regenerate the runtime prompts; prompts-check is the CI gate
 
 # Python package (uv-managed)
 make sync py-lint py-format py-type-check py-test
@@ -40,7 +40,7 @@ git-wax pr codex --base main [--fresh]
 | `lib/pull-all.sh` | `pull-all`; no LLM or Python. |
 | `lib/setup*.sh` | The `git-wax setup` wizard. `setup.sh` is an umbrella over `setup-edit`/`-auth`/`-vertex`/`-shadow`. |
 | `python/git_ai/` | Prompt assembly, response parsing/formatting, `.git/pr-cache`, `.git-ai-ignore`. The PyPI wheel ships only this library. |
-| `python/git_ai/prompts/*.txt` | Runtime prompts. The six `pr-*.txt` are generated from `prompts/src/`. |
+| `python/git_ai/prompts/*.txt` | Runtime prompts, all generated from `prompts/src/`. |
 | `prompts/src/`, `scripts/` | Prompt templates + the build/check and line-limit gates. |
 
 Keep command logic in `bin/git-wax` and reusable helpers in `lib/`. `bin/git-wax` sources two umbrellas, `lib/ai-common.sh` and `lib/setup.sh`; source a new helper file from one of them, not from `bin/git-wax`. The exception is a file holding one whole subcommand (`lib/pull-all.sh`), which `bin/git-wax` sources directly.
@@ -50,7 +50,7 @@ Keep command logic in `bin/git-wax` and reusable helpers in `lib/`. `bin/git-wax
 - **`GIT_WAX_PKG_DIR`** resolves every packaged asset (prompts, the `_*_cli.py` bridges, `recommended-models.conf`). Default is the repo-layout sibling `python/git_ai`, so never hardcode a path to one of those assets.
 - **npm ships the Python modules.** `package.json`'s `files` whitelist must keep `python/git_ai/*.py`: the Bash CLI shells out to `_commit_cli.py` / `_pr_repo_cli.py` / `_pr_render.py`, and npm has no pip step to supply them. For the same reason `dependencies = []` in `pyproject.toml` is a hard contract — npm installs nothing from PyPI, so any module the Bash path imports must be stdlib-only. The `npm-pack` CI job packs the tarball and drives the bridges from it.
 - **Per-file line cap: 800** for hand-written shell and Python, enforced by `scripts/check-line-limit.sh` in lefthook and CI. When a file nears the cap, split it into focused modules using the umbrella pattern so the public source contract is unchanged.
-- **Prompts are generated.** Edit the templates under `prompts/src/`, then `make prompts-build`; hand-editing `python/git_ai/prompts/pr-*.txt` is reverted by the staleness gate. `commit.txt` is the exception — standalone and edited directly.
+- **Prompts are generated.** Edit the templates under `prompts/src/`, then `make prompts-build`; hand-editing `python/git_ai/prompts/*.txt`, `commit.txt` included, fails the staleness gate.
 - **There is no model catalog.** Lists are discovered live from each provider; `recommended-models.conf` holds one default per family, not a catalog. Never hardcode model ids in code.
 - Context payloads are wrapped in XML-style tags (`<release_context>`, `<branch>`, `<branch_commits>`, `<branch_diffstat>`, `<diff>`, `<commit_log>`, `<existing_pr>`) so the model can tell sections apart.
 

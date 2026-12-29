@@ -7,10 +7,6 @@ from pathlib import Path
 
 from ._ignore import DEFAULT_EXCLUDES, load_ignore_patterns, to_pathspec_args
 
-_CONVENTIONAL_TYPES = frozenset(
-    ["feat", "fix", "refactor", "docs", "chore", "ci", "test", "style", "perf", "build"]
-)
-
 DEFAULT_RELEASE_CONTEXT = (
     "Release context: no release tags found — treat all changes as unreleased"
 )
@@ -319,20 +315,6 @@ def get_diff_context(
         *to_pathspec_args(user_patterns),
     )
     return _omit_large_file_diffs(diff), stat
-
-
-def count_conventional_commits(log: str) -> tuple[int, int]:
-    conventional = 0
-    total = 0
-    for line in log.splitlines():
-        if not line.startswith(COMMIT_LOG_PREFIX):
-            continue
-        msg = line.removeprefix(COMMIT_LOG_PREFIX)
-        type_match = re.match(r"^([a-z]+)[!(:]", msg)
-        total += 1
-        if type_match and type_match.group(1) in _CONVENTIONAL_TYPES:
-            conventional += 1
-    return conventional, total
 
 
 def format_commit_log(commits: Iterable[tuple[str, str]]) -> str:

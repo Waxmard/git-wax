@@ -1,0 +1,12 @@
+Output
+Use exactly this layout. Write nothing before ===TITLE=== or after ===END===, and no reasoning or commentary. Do not put the title, the branch name, or the whole response in a code block or backticks. Code blocks inside the body are fine.
+
+===TITLE===
+<title>
+===BRANCH===
+<branch name>
+===BODY===
+<body>
+===END===
+
+The branch name is <type>/<short-slug>: the same type as the title, then 2 to 4 words in lowercase letters, digits, and single hyphens. 35 characters at most in total, such as feat/ev-spread-picks.

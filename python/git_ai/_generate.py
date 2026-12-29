@@ -198,13 +198,12 @@ def build_mr_prompt(
 ) -> tuple[str, str]:
     """Build the (system_prompt, user_input) pair for MR/PR generation.
 
-    Selects the two-pass or fallback prompt template based on whether
-    ``commit_log`` (``GITAI_COMMIT``-prefixed, see :func:`format_commit_log`)
-    is mostly Conventional Commits, and an update-flavoured variant when
-    ``existing_pr`` is supplied. ``churn_subjects`` are commits that only
-    refine code introduced earlier in the same branch — folded into the draft
-    instead of emitted as standalone sections. Feed both returned strings to
-    your LLM, then run the response through :func:`parse_mr_response`.
+    Uses the update prompt when ``existing_pr`` is supplied. ``commit_log`` is
+    ``GITAI_COMMIT``-prefixed, see :func:`format_commit_log`.
+    ``churn_subjects`` are commits that only refine code introduced earlier in
+    the same branch — marked in the commit list so the model folds them into
+    the work they refine. Feed both returned strings to your LLM, then run the
+    response through :func:`parse_mr_response`.
 
     **Contract for ``diff`` / ``commit_log``.** ``diff_scope`` declares what
     they span, and is meaningful only alongside ``existing_pr``:

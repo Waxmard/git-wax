@@ -33,5 +33,5 @@ pre-commit:
       stage_fixed: true
 
     prompts:
-      glob: "{prompts/src/**,scripts/build_prompts.py,python/git_ai/prompts/pr-*.txt}"
+      glob: "{prompts/src/**,scripts/build_prompts.py,python/git_ai/prompts/*.txt}"
       run: make prompts-check

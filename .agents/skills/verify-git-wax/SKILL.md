@@ -27,7 +27,7 @@ The full sweep (every journey, in Source map order) runs only when the user asks
 - `lib/setup.sh`, `lib/setup-edit.sh`, `lib/setup-auth.sh`, `lib/setup-vertex.sh`, `lib/setup-shadow.sh`, `lib/config.sh` → Wizard
 - `lib/discovery.sh` → Model list, Wizard
 - `lib/provider.sh`, `lib/auth.sh` → Live call
-- `bin/git-wax` (`cmd_pr`), `python/git_ai/_pr_repo_cli.py`, `python/git_ai/_pr_incremental.py`, `python/git_ai/_generate.py`, `python/git_ai/_pr_prompt_build.py`, `python/git_ai/_pr_draft.py` → PR draft
+- `bin/git-wax` (`cmd_pr`), `python/git_ai/_pr_repo_cli.py`, `python/git_ai/_pr_incremental.py`, `python/git_ai/_generate.py`, `python/git_ai/_pr_prompt_build.py` → PR draft
 - `bin/git-wax` (`cmd_commit`), `python/git_ai/_commit_cli.py` → not driven (it acts on the user's staged changes): report `git-wax commit <provider>` as the manual check
 
 ## Launch

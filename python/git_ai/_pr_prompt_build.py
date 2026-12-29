@@ -5,14 +5,25 @@ from typing import Literal
 from ._git import (
     COMMIT_LOG_PREFIX,
     DEFAULT_RELEASE_CONTEXT,
-    count_conventional_commits,
     derive_diff_stat,
 )
 from ._instructions import format_repo_guidance
-from ._pr_draft import draft_body
 
 DiffScope = Literal["branch", "since_existing"]
 DIFF_SCOPES: tuple[DiffScope, ...] = ("branch", "since_existing")
+
+
+def _commit_list(log: str, churn_subjects: set[str]) -> str:
+    lines: list[str] = []
+    for line in log.splitlines():
+        if line.startswith(COMMIT_LOG_PREFIX):
+            subject = line.removeprefix(COMMIT_LOG_PREFIX)
+            refines = subject in churn_subjects
+            mark = " (refines earlier work in this PR)" if refines else ""
+            lines.append(f"- {subject}{mark}")
+        elif line.strip():
+            lines.append(f"  {line}")
+    return "\n".join(lines)
 
 
 def build_mr_prompt_input(
@@ -35,44 +46,17 @@ def build_mr_prompt_input(
     if not diff.strip() and not diff_stat.strip():
         raise ValueError("diff and diff_stat are empty")
 
-    log = commit_log or ""
-    conventional_count, total_count = count_conventional_commits(log)
-    two_pass = total_count > 0 and conventional_count * 2 >= total_count
-    scope_suffix = "" if diff_scope == "branch" else "-incremental"
-
-    if two_pass:
-        draft = draft_body(log, churn_subjects)
-        if existing_pr:
-            prompt_name = f"pr-two-pass-update{scope_suffix}.txt"
-            user_input = (
-                f"<existing_pr>\n{existing_pr}\n</existing_pr>\n\n"
-                f"<draft>\n{draft}\n</draft>\n"
-                f"<changed_files>\n{diff_stat}\n</changed_files>"
-            )
-        else:
-            prompt_name = "pr-two-pass.txt"
-            user_input = (
-                f"<draft>\n{draft}\n</draft>\n"
-                f"<changed_files>\n{diff_stat}\n</changed_files>"
-            )
-    else:
-        clean_log = "\n".join(
-            line.removeprefix(COMMIT_LOG_PREFIX) for line in log.splitlines()
-        )
-        log_block = (
-            f"<commit_log>\n{clean_log}\n</commit_log>\n" if clean_log.strip() else ""
-        )
-        body = f"{log_block}<changed_files>\n{diff_stat}\n</changed_files>"
-        if existing_pr:
-            prompt_name = f"pr-fallback-update{scope_suffix}.txt"
-            user_input = f"<existing_pr>\n{existing_pr}\n</existing_pr>\n\n{body}"
-        else:
-            prompt_name = "pr-fallback.txt"
-            user_input = body
-
-    user_input += f"\n<diff>\n{diff}\n</diff>"
-    user_input = f"<release_context>{release_context}</release_context>\n\n{user_input}"
-    guidance_block = format_repo_guidance(repo_guidance)
-    if guidance_block:
-        user_input = f"{guidance_block}\n\n{user_input}"
-    return prompt_name, user_input
+    prompt_name = "pr-new.txt"
+    parts: list[str] = []
+    if guidance_block := format_repo_guidance(repo_guidance):
+        parts.append(guidance_block)
+    parts.append(f"<release_context>{release_context}</release_context>")
+    if existing_pr:
+        suffix = "" if diff_scope == "branch" else "-incremental"
+        prompt_name = f"pr-update{suffix}.txt"
+        parts.append(f"<existing_pr>\n{existing_pr}\n</existing_pr>")
+    if commits := _commit_list(commit_log or "", churn_subjects or set()):
+        parts.append(f"<commit_log>\n{commits}\n</commit_log>")
+    parts.append(f"<changed_files>\n{diff_stat}\n</changed_files>")
+    parts.append(f"<diff>\n{diff}\n</diff>")
+    return prompt_name, "\n\n".join(parts)

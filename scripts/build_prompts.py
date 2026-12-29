@@ -10,9 +10,6 @@ one template can render several prompts that differ in a single passage.
 NO header comment is prepended: a generated prompt is fed verbatim to an LLM,
 so any extra text would alter behavior.
 
-commit.txt is not rendered here (it shares no text with the PR prompts); edit it
-directly in python/git_ai/prompts/.
-
 Usage:
     build_prompts.py --write    # render every template to its output
     build_prompts.py --check    # exit non-zero if any generated file is stale
@@ -29,39 +26,12 @@ SRC = REPO_ROOT / "prompts" / "src"
 OUT = REPO_ROOT / "python" / "git_ai" / "prompts"
 
 TEMPLATES: dict[str, tuple[str, dict[str, str]]] = {
-    "pr-two-pass.txt": ("pr-two-pass.txt", {}),
-    "pr-two-pass-update.txt": (
-        "pr-two-pass-update.txt",
-        {
-            "scope": "partials/scope-two-pass-branch.txt",
-            "rules": "partials/revision-rules.txt",
-            "shape": "partials/shape-revise.txt",
-        },
-    ),
-    "pr-two-pass-update-incremental.txt": (
-        "pr-two-pass-update.txt",
-        {
-            "scope": "partials/scope-two-pass-incremental.txt",
-            "rules": "partials/preservation-rules.txt",
-            "shape": "partials/shape-strict.txt",
-        },
-    ),
-    "pr-fallback.txt": ("pr-fallback.txt", {}),
-    "pr-fallback-update.txt": (
-        "pr-fallback-update.txt",
-        {
-            "scope": "partials/scope-fallback-branch.txt",
-            "rules": "partials/revision-rules.txt",
-            "shape": "partials/shape-revise.txt",
-        },
-    ),
-    "pr-fallback-update-incremental.txt": (
-        "pr-fallback-update.txt",
-        {
-            "scope": "partials/scope-fallback-incremental.txt",
-            "rules": "partials/preservation-rules.txt",
-            "shape": "partials/shape-strict.txt",
-        },
+    "commit.txt": ("commit.txt", {}),
+    "pr-new.txt": ("pr-new.txt", {}),
+    "pr-update.txt": ("pr-update.txt", {"rules": "partials/revision-rules.txt"}),
+    "pr-update-incremental.txt": (
+        "pr-update.txt",
+        {"rules": "partials/preservation-rules.txt"},
     ),
 }
 

@@ -18,7 +18,6 @@ from git_ai._git import (
     FILE_DIFF_LIMIT_BYTES,
     LOCKFILE_DIFF_LIMIT_BYTES,
     _git_output_fits,
-    count_conventional_commits,
     get_staged_diff_context,
     largest_diff_files,
 )
@@ -28,15 +27,6 @@ from git_ai._git_branch import (
     branch_cache_dir,
     branch_content_id,
 )
-
-_MIXED = """\
-GITAI_COMMIT feat: add new feature
-GITAI_COMMIT WIP: half-done thing
-GITAI_COMMIT fix: correct a bug
-GITAI_COMMIT random commit message
-"""
-
-_EMPTY = ""
 
 
 def test_format_file_diffs_yields_a_countable_git_diff() -> None:
@@ -66,44 +56,6 @@ def test_git_output_fits_caps_stdout_read() -> None:
 
     process.stdout.read.assert_called_once_with(11)
     process.kill.assert_called_once()
-
-
-def test_count_mixed() -> None:
-    conventional, total = count_conventional_commits(_MIXED)
-    assert conventional == 2
-    assert total == 4
-
-
-def test_count_empty_log() -> None:
-    conventional, total = count_conventional_commits(_EMPTY)
-    assert conventional == 0
-    assert total == 0
-
-
-def test_count_ignores_body_lines() -> None:
-    log = "GITAI_COMMIT feat: add thing\nThis is a body line\nGITAI_COMMIT fix: bug\n"
-    conventional, total = count_conventional_commits(log)
-    assert conventional == 2
-    assert total == 2
-
-
-def test_count_all_types_recognized() -> None:
-    types = [
-        "feat",
-        "fix",
-        "refactor",
-        "docs",
-        "chore",
-        "ci",
-        "test",
-        "style",
-        "perf",
-        "build",
-    ]
-    log = "\n".join(f"GITAI_COMMIT {t}: something" for t in types)
-    conventional, total = count_conventional_commits(log)
-    assert conventional == len(types)
-    assert total == len(types)
 
 
 _LARGEST_DIFF = """\
