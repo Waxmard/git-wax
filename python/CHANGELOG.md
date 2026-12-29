@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.2.0](https://github.com/Waxmard/git-wax/compare/waxmard-git-ai-v8.1.0...waxmard-git-ai-v8.2.0) (2026-12-29)
+
+
+### Features
+
+* apply ignore and lockfile rules to diffs you pass as data ([#203](https://github.com/Waxmard/git-wax/issues/203)) ([167e1a5](https://github.com/Waxmard/git-wax/commit/167e1a5f838ab644cd53b6ba6e9fd0119e5814fe))
+
 ## [8.1.0](https://github.com/Waxmard/git-wax/compare/waxmard-git-ai-v8.0.0...waxmard-git-ai-v8.1.0) (2026-12-29)
 
 
