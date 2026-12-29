@@ -162,3 +162,42 @@ teardown() {
   assert_line 'projects = alpha, beta'
   assert_line 'gemini-3.5-flash'
 }
+
+# --- headers with an inline comment -----------------------------------------
+
+@test "conf editors: a commented header still ends the section above it" {
+  printf '[codex]\nm1\n\n[claude-code]  # work\nm2\n' >"${TEST_DIR}/c.conf"
+
+  run conf_set_section_models codex new <"${TEST_DIR}/c.conf"
+  assert_output $'[codex]\nnew\n\n[claude-code]  # work\nm2'
+
+  run conf_remove_section codex <"${TEST_DIR}/c.conf"
+  assert_output '[claude-code]  # work
+m2'
+
+  run conf_section_providers <"${TEST_DIR}/c.conf"
+  assert_line 'claude-code'
+}
+
+@test "conf_set_section_models: judges a line by its text before the comment" {
+  printf '[codex]\nm1  # a=b\n  # indented note\ndeny_dirs = /x\n' >"${TEST_DIR}/c.conf"
+  run conf_set_section_models codex new <"${TEST_DIR}/c.conf"
+  assert_output $'[codex]\nnew\n  # indented note\ndeny_dirs = /x'
+}
+
+# --- symlinked config --------------------------------------------------------
+
+@test "_conf_apply and _conf_write_fresh: write through a symlink" {
+  source "${REPO_ROOT}/lib/setup.sh"
+  mkdir "${TEST_DIR}/dotfiles"
+  printf '[codex]\nm1\n' >"${TEST_DIR}/dotfiles/real.conf"
+  ln -s dotfiles/real.conf "${TEST_DIR}/link"
+
+  _conf_apply "${TEST_DIR}/link" conf_set_section_setting codex deny_dirs /x
+  [ -L "${TEST_DIR}/link" ]
+  grep -qx 'deny_dirs = /x' "${TEST_DIR}/dotfiles/real.conf"
+
+  printf '[gemini-api]\n' | _conf_write_fresh "${TEST_DIR}/link"
+  [ -L "${TEST_DIR}/link" ]
+  assert_equal "$(cat "${TEST_DIR}/dotfiles/real.conf")" "[gemini-api]"
+}

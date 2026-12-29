@@ -96,7 +96,7 @@ EOF
   assert_line "[vertex-anthropic@proj-a]"
   assert_line "[vertex-anthropic@proj-b]"
   assert_line "account = me@example.com"
-  # The projects list drove the old cross product; the sections are the record now.
+  # The sections are the record; the projects list is dropped.
   refute_output --partial "projects ="
 }
 
@@ -125,17 +125,6 @@ EOF
   assert_line "[vertex-gemini@detected-proj]"
 }
 
-@test "_setup_fast_path: env-derived vertex project is written to the config" {
-  run env GOOGLE_CLOUD_PROJECT=env-proj bash -c '
-    source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-wax"
-    GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
-  '
-  assert_success
-  run cat "$CONF"
-  assert_line "[vertex-anthropic@env-proj]"
-}
-
 @test "_setup_fast_path: seeds the per-repo default provider" {
   run _fast "$CONF" gemini-api claude-code
   assert_success
@@ -156,14 +145,88 @@ EOF
   assert_output "vertex-anthropic"
 }
 
-@test "_setup_fast_path: vertex default is profile-qualified when a project is known" {
+@test "_setup_fast_path: env-derived vertex project is written and qualifies the default" {
   run env GOOGLE_CLOUD_PROJECT=env-proj bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
   '
   assert_success
+  run cat "$CONF"
+  assert_line "[vertex-anthropic@env-proj]"
   source "${REPO_ROOT}/lib/ai-common.sh"
   run get_last_provider commit
   assert_output "vertex-anthropic@env-proj"
+}
+
+@test "_setup_fast_path: reset keeps a custom host, its pin, and an undetected provider's block" {
+  cat >"$CONF" <<'EOF'
+# mine
+[codex]
+gpt-old
+deny_dirs = /x
+
+[claude-code]
+claude-old
+
+[openai-api]  # local
+base_url = https://h.test/v1
+deepseek-x
+EOF
+  run _fast "$CONF" openai-api
+  assert_success
+  assert_equal "$(cat "$CONF")" '# mine
+[codex]
+deny_dirs = /x
+
+[openai-api]  # local
+deepseek-x
+base_url = https://h.test/v1'
+}
+
+@test "_setup_fast_path: reset leaves an unreadable config untouched" {
+  [ "$(id -u)" -ne 0 ] || skip "root can read any file"
+  printf '[openai-api]\nbase_url = https://h.test/v1\nm1\n' >"$CONF"
+  chmod 000 "$CONF"
+  run _fast "$CONF" codex
+  assert_failure
+  assert_output --partial "Failed to write"
+  chmod 600 "$CONF"
+  assert_equal "$(cat "$CONF")" $'[openai-api]\nbase_url = https://h.test/v1\nm1'
+}
+
+@test "_setup_fast_path: reset keeps a vertex profile's account and shared credentials" {
+  printf '[vertex]\ncredentials = /k.json\n\n[vertex-gemini@p]\naccount = a@x\ngemini-old\n' >"$CONF"
+  run _fast "$CONF" vertex
+  assert_success
+  source "${REPO_ROOT}/lib/ai-common.sh"
+  assert_equal "$(vertex_config_value vertex-gemini@p account)" "a@x"
+  assert_equal "$(vertex_config_value vertex credentials)" "/k.json"
+  run parse_user_options
+  assert_line "vertex-gemini@p:gemini-rec-test"
+  refute_line "vertex-gemini@p:gemini-old"
+}
+
+@test "_setup_fast_path: a family section added beside an alias targets the alias's project" {
+  printf '[vertex-gemini@acme]\nproject = acme-prod\ngemini-old\n' >"$CONF"
+  run _fast "$CONF" vertex
+  assert_success
+  source "${REPO_ROOT}/lib/ai-common.sh"
+  run vertex_resolve vertex-anthropic@acme project
+  assert_output "acme-prod"
+}
+
+@test "_setup_fresh: the manual flow pins a vertex model under the configured project" {
+  printf '[vertex-gemini@p]\naccount = a@x\ngemini-old\n' >"$CONF"
+  run env GIT_WAX_NO_SETUP_FAST=1 GIT_WAX_NO_FZF=1 bash -c '
+    source "'"${REPO_ROOT}"'/lib/ai-common.sh"
+    source "'"${REPO_ROOT}"'/bin/git-wax"
+    _setup_status_table() { :; }
+    _setup_pick_providers() { printf "vertex\n"; }
+    _setup_pick_models() { printf "gemini-new\n"; }
+    _setup_ensure_auth() { :; }
+    _setup_fresh "'"$CONF"'" </dev/null
+  '
+  assert_success
+  assert_equal "$(cat "$CONF")" $'[vertex-gemini@p]\ngemini-new\naccount = a@x'
 }

@@ -27,6 +27,7 @@ jobs:
 
   homebrew:
     name: Update Homebrew tap
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       contents: read

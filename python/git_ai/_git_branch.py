@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from ._git import (
-    _DIFF_FILE_HEADER,
+    _diff_header_paths,
     _git,
     _git_try,
     git_is_ancestor,
@@ -375,9 +375,9 @@ def _commit_preimage_ranges(
     ranges: list[tuple[str, int, int]] = []
     current_a: str | None = None
     for line in diff.splitlines():
-        header_match = _DIFF_FILE_HEADER.match(line)
-        if header_match:
-            current_a = header_match.group("a")
+        paths = _diff_header_paths(line)
+        if paths:
+            current_a = paths[0]
             continue
         if line.startswith("@@") and current_a is not None:
             hunk = _HUNK_RE.match(line)
@@ -433,7 +433,7 @@ def get_branch_churn_subjects(
     to ``branch_base..HEAD``. Such a follow-up (``fix``/``refactor``/``perf``/
     ``docs`` on code added earlier in the same PR) is invisible from the base
     branch, whose net diff shows only the final feature. Pure additions never
-    count — they introduce code, so they keep their own section.
+    count — they introduce code, so they are never marked.
 
     ``classify_base`` defaults to ``branch_base``; pass the incremental base
     (e.g. a cached HEAD SHA) to classify only new commits while still treating

@@ -1,0 +1,23 @@
+Update the pull request title and body in <existing_pr> to match the changes in <changed_files>, <diff>, and <commit_log>.
+
+{{ var:rules }}
+
+Context
+- <changed_files> lists every changed file. Large patches may be missing from <diff>. Describe those files only as far as the other context allows.
+- <commit_log> may be missing even when commits exist.
+- A commit that only fixes or refines code this PR adds is part of that work. Correct the existing text if it is now wrong, and never list the commit separately. Some of these commits are marked "(refines earlier work in this PR)".
+{{ include:partials/repo-guidance.txt }}
+
+{{ include:partials/title.txt }}
+
+{{ include:partials/type.txt }}
+
+{{ include:partials/breaking.txt }}
+
+{{ include:partials/body.txt }}
+
+{{ include:partials/verification.txt }}
+
+{{ include:partials/style.txt }}
+
+{{ include:partials/output.txt }}

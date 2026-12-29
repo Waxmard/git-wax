@@ -125,9 +125,8 @@ _setup_prompt_api_key() {
       if store_api_key "$service" "$key"; then
         printf '  Saved to your keychain (service: %s).\n' "$service"
       else
-        printf '  No keychain backend found. Falling back to shell rc.\n'
-        rc=$(persist_key_to_rc "$envvar" "$key") &&
-          printf '  Appended export to %s — open a new shell or "source" it.\n' "$rc"
+        printf '  Could not save to your keychain — the key was not stored.\n'
+        printf '  Set %s yourself, or re-run "git-wax setup" and choose 2 to save it in your shell rc (plaintext).\n' "$envvar"
       fi
       ;;
     2)

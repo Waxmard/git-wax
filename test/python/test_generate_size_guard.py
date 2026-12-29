@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from git_ai import build_commit_prompt, build_mr_prompt
+from git_ai import build_commit_prompt, build_mr_prompt, format_file_diffs
 from git_ai._git import FILE_DIFF_LIMIT_BYTES
 
 
@@ -69,6 +69,20 @@ def test_prompt_builders_reduce_large_file_patches_to_stats(kind: str) -> None:
     changed_files, patch = user.split("<diff>", 1)
     assert "download.json" in changed_files
     assert "download.json" not in patch
+
+
+def test_mr_prompt_caps_per_file_patches_from_format_file_diffs() -> None:
+    large = "@@ -0,0 +1 @@\n+" + "x" * FILE_DIFF_LIMIT_BYTES
+    diff = format_file_diffs(
+        [("a.py", "a.py", "@@ -1 +1 @@\n-x\n+y\n"), ("big.lock", "big.lock", large)]
+    )
+
+    _, user = build_mr_prompt(diff=diff)
+
+    changed_files, patch = user.split("<diff>", 1)
+    assert "big.lock" in changed_files
+    assert "big.lock" not in patch
+    assert "diff --git a/a.py b/a.py" in patch
 
 
 def test_commit_builder_keeps_non_git_diff_input() -> None:

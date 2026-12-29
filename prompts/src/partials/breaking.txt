@@ -1,0 +1,6 @@
+Breaking changes
+- Check <diff> for removed or renamed commands, flags, agent or plugin names, config keys, environment variables, public API arguments, and output fields that other tools read. Commit messages may not mention them. A similar replacement is still breaking unless the old form keeps working, for example through an alias.
+- Internal changes and new optional fields are not breaking. Neither is changing something the context shows was never released. If the release history is unknown, treat the change as breaking.
+- Mark each one beside its label, as in "- **Config file (breaking):** ...", or beside the sentence when there is no list. In the same place, say what is gone, what replaces it, and what users must do.
+- If anything is marked, add one "!" before the title's colon, as in feat!: or feat(ui)!:. Do not change the type because of it.
+- If <diff> shows a public interface change but not whether it breaks users, say what is uncertain and do not mark it.

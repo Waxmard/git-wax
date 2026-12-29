@@ -12,26 +12,25 @@ def _log(*commits: str) -> str:
     return "".join(f"GITAI_COMMIT {c}\n" for c in commits)
 
 
-def test_single_conventional_commit_uses_two_pass() -> None:
+def test_commit_list_keeps_bodies_and_marks_refinements() -> None:
     name, user_input = build_mr_prompt_input(
-        diff=_DIFF, commit_log=_log("feat: add widget")
+        diff=_DIFF,
+        commit_log=_log(
+            "feat: add widget\nwhy it exists\n",
+            "fix: patch widget",
+            "remove mouse icon",
+        ),
+        churn_subjects={"fix: patch widget"},
     )
-    assert name == "pr-two-pass.txt"
-    assert "### Features\n- add widget" in user_input
-
-
-def test_single_conventional_commit_body_reaches_the_draft() -> None:
-    log = _log("fix: stop crash\n\nThe handler dereferenced a null pointer.\n")
-    _, user_input = build_mr_prompt_input(diff=_DIFF, commit_log=log)
-    assert "The handler dereferenced a null pointer." in user_input
-
-
-def test_single_non_conventional_commit_uses_fallback() -> None:
-    name, user_input = build_mr_prompt_input(
-        diff=_DIFF, commit_log=_log("remove mouse icon")
-    )
-    assert name == "pr-fallback.txt"
-    assert "<commit_log>\nremove mouse icon" in user_input
+    assert name == "pr-new.txt"
+    assert (
+        "<commit_log>\n"
+        "- feat: add widget\n"
+        "  why it exists\n"
+        "- fix: patch widget (refines earlier work in this PR)\n"
+        "- remove mouse icon\n"
+        "</commit_log>"
+    ) in user_input
 
 
 def test_single_commit_with_existing_pr_uses_update_prompt() -> None:
@@ -40,30 +39,15 @@ def test_single_commit_with_existing_pr_uses_update_prompt() -> None:
         commit_log=_log("feat: add widget"),
         existing_pr="# Old\n\nbody",
     )
-    assert name == "pr-two-pass-update-incremental.txt"
+    assert name == "pr-update-incremental.txt"
     assert "<existing_pr>\n# Old\n\nbody\n</existing_pr>" in user_input
 
 
-def test_update_defaults_to_incremental_scope() -> None:
-    conventional, _ = build_mr_prompt_input(
-        diff=_DIFF, commit_log=_log("feat: a"), existing_pr="# Old"
-    )
-    freeform, _ = build_mr_prompt_input(
-        diff=_DIFF, commit_log=_log("wip"), existing_pr="# Old"
-    )
-    assert conventional == "pr-two-pass-update-incremental.txt"
-    assert freeform == "pr-fallback-update-incremental.txt"
-
-
-def test_branch_scope_selects_the_whole_branch_update_prompts() -> None:
-    conventional, _ = build_mr_prompt_input(
+def test_branch_scope_selects_the_whole_branch_update_prompt() -> None:
+    name, _ = build_mr_prompt_input(
         diff=_DIFF, commit_log=_log("feat: a"), existing_pr="# Old", diff_scope="branch"
     )
-    freeform, _ = build_mr_prompt_input(
-        diff=_DIFF, commit_log=_log("wip"), existing_pr="# Old", diff_scope="branch"
-    )
-    assert conventional == "pr-two-pass-update.txt"
-    assert freeform == "pr-fallback-update.txt"
+    assert name == "pr-update.txt"
 
 
 def test_diff_scope_is_inert_without_an_existing_pr() -> None:
@@ -71,7 +55,7 @@ def test_diff_scope_is_inert_without_an_existing_pr() -> None:
         name, _ = build_mr_prompt_input(
             diff=_DIFF, commit_log=_log("feat: a"), diff_scope=scope
         )
-        assert name == "pr-two-pass.txt"
+        assert name == "pr-new.txt"
 
 
 def test_unknown_diff_scope_is_rejected() -> None:
@@ -95,7 +79,7 @@ def test_diff_stat_allows_omitted_diff() -> None:
         commit_log=_log("chore: update dependencies"),
     )
 
-    assert name == "pr-two-pass.txt"
+    assert name == "pr-new.txt"
     assert "package-lock.json" in user_input
 
 
