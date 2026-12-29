@@ -366,6 +366,12 @@ def test_parse_mr_response_neutralizes_bare_issue_and_mr_refs() -> None:
     assert parse_mr_response(raw) == expected
 
 
+def test_parse_mr_response_keeps_refs_the_author_wrote() -> None:
+    raw = "===TITLE===\nfix: x\n===BODY===\nMarsh Pit #6\n\nCloses #107"
+    parsed = parse_mr_response(raw, existing_pr="fix: x\n\nCloses #107")
+    assert parsed == "fix: x\n\nMarsh Pit #\u200b6\n\nCloses #107"
+
+
 def test_parse_mr_response_preserves_refs_in_literal_contexts() -> None:
     body = (
         "Use `#1` here.\n\n"

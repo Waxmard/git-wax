@@ -3,6 +3,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from git_ai import (
+    derive_diff_stat,
+    format_file_diffs,
     get_branch_churn_subjects,
     get_branch_commit_subjects,
     get_default_branch,
@@ -35,6 +37,23 @@ GITAI_COMMIT random commit message
 """
 
 _EMPTY = ""
+
+
+def test_format_file_diffs_yields_a_countable_git_diff() -> None:
+    diff = format_file_diffs(
+        [
+            ("a.py", "a.py", "@@ -1 +1,2 @@\n-x\n+y\n+z\n"),
+            ("old.py", "new.py", "@@ -1 +1 @@\n-x\n+y"),
+            ("empty.txt", "empty.txt", ""),
+        ]
+    )
+
+    assert "diff --git a/old.py b/new.py\n@@ -1 +1 @@" in diff
+    assert [line.split() for line in derive_diff_stat(diff).splitlines()[:3]] == [
+        ["a.py", "|", "3", "++-"],
+        ["new.py", "|", "2", "+-"],
+        ["empty.txt", "|", "0"],
+    ]
 
 
 def test_git_output_fits_caps_stdout_read() -> None:

@@ -1,0 +1,1 @@
+The structure, voice, and verification rules that follow describe the target for the whole body, including text carried over from <existing_pr>. Author-only facts kept under the revision rules stay even where those rules would omit them.

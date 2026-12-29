@@ -215,7 +215,9 @@ def build_mr_prompt(
       because the diff does not show it.
     - ``"branch"`` — they cover the whole branch as it now stands (e.g. a
       three-dot diff against the base, or a re-describe after a rebase). The
-      prompt may then prune content the branch no longer contains.
+      prompt then treats ``existing_pr`` as a draft to revise: facts only the
+      author could know are kept, and claims the branch no longer supports are
+      corrected or removed.
 
     Declaring ``"branch"`` while passing an incremental diff makes the model
     rewrite away everything ``existing_pr`` covers but the diff omits, so the
@@ -585,11 +587,16 @@ def _code_span_close(line: str, start: int, run: int) -> int:
     return m.end() if m else -1
 
 
-def _neutralize_plain(text: str) -> str:
-    return _REFERENCE_TOKEN_RE.sub(lambda m: m.group(1) + "\u200b" + m.group(2), text)
+def _neutralize_plain(text: str, keep: frozenset[str]) -> str:
+    return _REFERENCE_TOKEN_RE.sub(
+        lambda m: (
+            m.group(0) if m.group(0) in keep else m.group(1) + "\u200b" + m.group(2)
+        ),
+        text,
+    )
 
 
-def _neutralize_refs_inline(line: str) -> str:
+def _neutralize_refs_inline(line: str, keep: frozenset[str]) -> str:
     out: list[str] = []
     plain_start = 0
     i = 0
@@ -612,16 +619,17 @@ def _neutralize_refs_inline(line: str) -> str:
         if end <= i:
             i += 1
             continue
-        out.append(_neutralize_plain(line[plain_start:i]))
+        out.append(_neutralize_plain(line[plain_start:i], keep))
         out.append(line[i:end])
         plain_start = i = end
-    out.append(_neutralize_plain(line[plain_start:]))
+    out.append(_neutralize_plain(line[plain_start:], keep))
     return "".join(out)
 
 
-def neutralize_references(text: str) -> str:
+def neutralize_references(text: str, *, keep: frozenset[str] = frozenset()) -> str:
     """Insert a zero-width space between a bare ``#``/``!`` and its number.
 
+    References listed in ``keep`` (such as ``"#107"``) are left linkable.
     See ``python/AGENTS.md`` for why, and for the spans left verbatim.
     """
     out: list[str] = []
@@ -636,7 +644,7 @@ def neutralize_references(text: str) -> str:
         elif line.strip():
             indented = bool(_INDENTED_CODE_RE.match(line)) and (indented or prev_blank)
         verbatim = before or fence or indented
-        out.append(line if verbatim else _neutralize_refs_inline(line))
+        out.append(line if verbatim else _neutralize_refs_inline(line, keep))
         prev_blank = not line.strip()
     return "\n".join(out)
 
@@ -665,7 +673,7 @@ def parse_mr_response_with_branch(raw: str) -> MrResponse:
     return MrResponse(text=text, branch_name=branch)
 
 
-def parse_mr_response(raw: str) -> str:
+def parse_mr_response(raw: str, *, existing_pr: str | None = None) -> str:
     """Strip fences, unwrap ``===TITLE===`` / ``===BODY===``, drop agent trailers.
 
     A ``===BRANCH===`` section is dropped; ``parse_mr_response_with_branch``
@@ -674,7 +682,10 @@ def parse_mr_response(raw: str) -> str:
     Falls back to the fence-stripped text when the markers are absent. Raises
     if the response cleans to empty. Bare ``#N`` / ``!N`` references are
     neutralized (see ``neutralize_references``) so the platform does not
-    auto-link them.
+    auto-link them, except those already in ``existing_pr``, which stay linked.
     """
     pr_text, _ = _extract_pr_sections(_parse_response(raw))
-    return neutralize_references(_drop_trailing_noise_safe(pr_text))
+    keep = frozenset(
+        m.group(0) for m in _REFERENCE_TOKEN_RE.finditer(existing_pr or "")
+    )
+    return neutralize_references(_drop_trailing_noise_safe(pr_text), keep=keep)

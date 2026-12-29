@@ -220,24 +220,28 @@ They stay separate because `enforce_subject_limit` returns a `SubjectTrim`, not 
 import git_ai
 
 log = git_ai.format_commit_log((c.title, c.message) for c in mr_commits)
+diff = git_ai.format_file_diffs((f.old_path, f.new_path, f.diff) for f in mr_files)
+existing = f"{mr.title}\n\n{mr.description}" if mr.description else None
 system, user = git_ai.build_mr_prompt(
-    diff=diff_text,
+    diff=diff,
     commit_log=log,
-    existing_pr=current_pr_body or None,
-    # "since_existing" (default): diff covers only the commits added since
-    # current_pr_body was written. Pass "branch" only when it spans the whole MR.
-    diff_scope="since_existing",
+    existing_pr=existing,
+    diff_scope="branch",  # diff and log span the whole MR
 )
 raw = my_llm(system, user)
-pr_text = git_ai.parse_mr_response(raw)
+pr_text = git_ai.parse_mr_response(raw, existing_pr=existing)
 
 # Optional: render a compact ~ / + / - delta against the prior PR
-delta = git_ai.render_pr_diff(current_pr_body, pr_text, color=False) or None
+delta = git_ai.render_pr_diff(existing or "", pr_text, color=False) or None
 ```
 
 `diff_stat` and `release_context` are optional — when omitted, the diff stat is derived from the diff and a generic "no release tags found" context is used. As with commit prompts, a supplied stat permits an intentionally omitted diff. Both prompt builders automatically reduce individual file patches over 50 KB to their diff-stat entry.
 
-`diff_scope` matters only alongside `existing_pr`, and it is the one argument worth getting right: it declares what `diff` and `commit_log` span, and the update prompt is written to match. Under `"branch"` the model may prune content the branch no longer contains — so declaring it while passing an incremental diff makes it rewrite away everything `existing_pr` covers but the diff omits. The default is `"since_existing"`, whose failure mode is only a stale sentence left unpruned. Model selection, retries, auth, and error handling are the caller's responsibility (inside `my_llm`).
+Hosting APIs return per-file patches without `diff --git` headers. Build `diff` with `format_file_diffs`: raw patches without those headers produce an empty diff stat and bypass the 50 KB cap.
+
+Passing `existing_pr` to `parse_mr_response` keeps issue and MR references the author already wrote (such as `Closes #107`) linked. Any other bare `#N` or `!N` is neutralized so the platform does not auto-link it.
+
+`diff_scope` matters only alongside `existing_pr`, and it is the one argument worth getting right: it declares what `diff` and `commit_log` span, and the update prompt is written to match. Under `"branch"` the model revises the existing text, keeps facts only the author could know, and removes claims the branch no longer supports — so declaring it while passing an incremental diff makes it rewrite away everything `existing_pr` covers but the diff omits. The default is `"since_existing"`, whose failure mode is only a stale sentence left unpruned. Model selection, retries, auth, and error handling are the caller's responsibility (inside `my_llm`).
 
 **Repo-mode** (reads staged diff / `base..HEAD` from a local checkout):
 
@@ -277,7 +281,7 @@ To also get a short branch name, call `git_ai.parse_mr_response_with_branch(raw)
 
 `prepare_repo_pr_context` reuses `.git/pr-cache/` automatically, sets `no_changes=True` when `HEAD` matches the cached SHA — or when a rebase/amend rewrote the branch without changing `ctx.content_id`, its diff-and-message content fingerprint — so callers can skip the LLM entirely, and narrows the `diff`/`commit_log` to commits after the last generated `HEAD` when possible — reporting which it did as `ctx.diff_scope`, to forward straight to `build_mr_prompt`. Pass `fresh=True` to bypass the cache for one call, or `previous_head_sha=` to override the cached incremental base explicitly.
 
-Data-mode is stateless. To get the same efficiency in remote consumers, persist the prior PR text + last generated head SHA yourself, fetch the incremental diff/log since that SHA from your SCM, and pass them to `build_mr_prompt(diff=..., commit_log=..., existing_pr=..., diff_scope="since_existing")`.
+Data-mode is stateless. For remote consumers, sending the whole MR with `diff_scope="branch"` is the recommended mode. If you track the last generated head SHA, you can send only new commits instead: persist the prior PR text + last generated head SHA yourself, fetch the incremental diff/log since that SHA from your SCM, and pass them to `build_mr_prompt(diff=..., commit_log=..., existing_pr=..., diff_scope="since_existing")`.
 
 **Async / agent-framework example** — the prompt builders are pure, so anything goes inside the LLM call. Pass `system` and `user` to whatever your SDK expects (Anthropic `system=` + `messages=[{"role": "user", ...}]`, OpenAI/Gemini message lists, ADK agent `instruction` + input, etc.):
 

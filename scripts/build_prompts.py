@@ -32,20 +32,36 @@ TEMPLATES: dict[str, tuple[str, dict[str, str]]] = {
     "pr-two-pass.txt": ("pr-two-pass.txt", {}),
     "pr-two-pass-update.txt": (
         "pr-two-pass-update.txt",
-        {"scope": "partials/scope-two-pass-branch.txt"},
+        {
+            "scope": "partials/scope-two-pass-branch.txt",
+            "rules": "partials/revision-rules.txt",
+            "shape": "partials/shape-revise.txt",
+        },
     ),
     "pr-two-pass-update-incremental.txt": (
         "pr-two-pass-update.txt",
-        {"scope": "partials/scope-two-pass-incremental.txt"},
+        {
+            "scope": "partials/scope-two-pass-incremental.txt",
+            "rules": "partials/preservation-rules.txt",
+            "shape": "partials/shape-strict.txt",
+        },
     ),
     "pr-fallback.txt": ("pr-fallback.txt", {}),
     "pr-fallback-update.txt": (
         "pr-fallback-update.txt",
-        {"scope": "partials/scope-fallback-branch.txt"},
+        {
+            "scope": "partials/scope-fallback-branch.txt",
+            "rules": "partials/revision-rules.txt",
+            "shape": "partials/shape-revise.txt",
+        },
     ),
     "pr-fallback-update-incremental.txt": (
         "pr-fallback-update.txt",
-        {"scope": "partials/scope-fallback-incremental.txt"},
+        {
+            "scope": "partials/scope-fallback-incremental.txt",
+            "rules": "partials/preservation-rules.txt",
+            "shape": "partials/shape-strict.txt",
+        },
     ),
 }
 

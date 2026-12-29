@@ -347,6 +347,13 @@ def format_commit_log(commits: Iterable[tuple[str, str]]) -> str:
     return "\n".join(parts) + "\n"
 
 
+def format_file_diffs(files: Iterable[tuple[str, str, str]]) -> str:
+    return "".join(
+        f"diff --git a/{old_path} b/{new_path}\n{diff.rstrip(chr(10))}\n"
+        for old_path, new_path, diff in files
+    )
+
+
 _DIFF_FILE_HEADER = re.compile(r"^diff --git a/(?P<a>.+?) b/(?P<b>.+)$")
 
 
