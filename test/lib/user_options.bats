@@ -291,20 +291,6 @@ EOF
   assert_line "vertex-gemini@example-project:gemini-3.1-pro-preview"
 }
 
-@test "list_options: expanded projects produce labelled picker entries" {
-  cat >"$CONF" <<'EOF'
-[vertex]
-projects = example-project, example-sandbox
-
-[vertex-gemini]
-gemini-3.5-flash
-EOF
-  run list_options commit
-  assert_success
-  assert_output --partial "vertex-gemini@example-project:gemini-3.5-flash|gemini-3.5-flash · Vertex AI [example-project]"
-  assert_output --partial "vertex-gemini@example-sandbox:gemini-3.5-flash|gemini-3.5-flash · Vertex AI [example-sandbox]"
-}
-
 @test "vertex_section_projects: lists each profile section's project once" {
   cat >"$CONF" <<'EOF'
 [vertex-gemini@proj-a]

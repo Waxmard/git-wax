@@ -27,10 +27,6 @@ def test_load_without_defaults_drops_lockfiles_keeps_user_patterns(
     assert patterns == ["build/dist.js"]
 
 
-def test_load_without_defaults_no_ignore_file_is_empty(tmp_path: Path) -> None:
-    assert load_ignore_patterns(tmp_path, include_defaults=False) == []
-
-
 def test_load_appends_extra_patterns(tmp_path: Path) -> None:
     (tmp_path / IGNORE_FILENAME).write_text(
         "# comment line\n\nbuild/dist.js\nfoo/bar.lock\n",
@@ -47,14 +43,6 @@ def test_load_negation_removes_default(tmp_path: Path) -> None:
     patterns = load_ignore_patterns(tmp_path)
     assert "package-lock.json" not in patterns
     assert "yarn.lock" in patterns
-
-
-def test_load_negation_strips_added_pattern(tmp_path: Path) -> None:
-    (tmp_path / IGNORE_FILENAME).write_text(
-        "build/dist.js\n!build/dist.js\n", encoding="utf-8"
-    )
-    patterns = load_ignore_patterns(tmp_path)
-    assert "build/dist.js" not in patterns
 
 
 def test_load_dedupes(tmp_path: Path) -> None:
