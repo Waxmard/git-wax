@@ -125,17 +125,6 @@ EOF
   assert_line "[vertex-gemini@detected-proj]"
 }
 
-@test "_setup_fast_path: env-derived vertex project is written to the config" {
-  run env GOOGLE_CLOUD_PROJECT=env-proj bash -c '
-    source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-wax"
-    GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
-  '
-  assert_success
-  run cat "$CONF"
-  assert_line "[vertex-anthropic@env-proj]"
-}
-
 @test "_setup_fast_path: seeds the per-repo default provider" {
   run _fast "$CONF" gemini-api claude-code
   assert_success
@@ -156,13 +145,15 @@ EOF
   assert_output "vertex-anthropic"
 }
 
-@test "_setup_fast_path: vertex default is profile-qualified when a project is known" {
+@test "_setup_fast_path: env-derived vertex project is written and qualifies the default" {
   run env GOOGLE_CLOUD_PROJECT=env-proj bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     GIT_WAX_NO_FZF=1 _setup_fast_path "'"$CONF"'" vertex </dev/null
   '
   assert_success
+  run cat "$CONF"
+  assert_line "[vertex-anthropic@env-proj]"
   source "${REPO_ROOT}/lib/ai-common.sh"
   run get_last_provider commit
   assert_output "vertex-anthropic@env-proj"

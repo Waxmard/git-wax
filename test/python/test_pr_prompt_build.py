@@ -43,13 +43,6 @@ def test_single_commit_with_existing_pr_uses_update_prompt() -> None:
     assert "<existing_pr>\n# Old\n\nbody\n</existing_pr>" in user_input
 
 
-def test_update_defaults_to_incremental_scope() -> None:
-    name, _ = build_mr_prompt_input(
-        diff=_DIFF, commit_log=_log("feat: a"), existing_pr="# Old"
-    )
-    assert name == "pr-update-incremental.txt"
-
-
 def test_branch_scope_selects_the_whole_branch_update_prompt() -> None:
     name, _ = build_mr_prompt_input(
         diff=_DIFF, commit_log=_log("feat: a"), existing_pr="# Old", diff_scope="branch"

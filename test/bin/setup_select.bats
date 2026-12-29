@@ -752,6 +752,7 @@ _models_env() {
   '
   assert_success
   assert_output --partial "FRESH $CONF"
+  refute_output --partial "These settings are also saved"
 }
 
 @test "_setup_action_remove: declining keeps the provider" {
@@ -1385,14 +1386,6 @@ deepseek-x
 [vertex]
 region = global
 EOF
-}
-
-@test "_setup_action_reset: no second question without other settings" {
-  printf '[gemini-api]\ngemini-x\n' >"$CONF"
-  _reset 'y\n'
-  assert_success
-  refute_output --partial "These settings are also saved"
-  assert_output --partial "FRESH"
 }
 
 @test "_setup_action_reset: lists the other settings and keeps them by default" {

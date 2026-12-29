@@ -72,6 +72,7 @@ def test_prepare_repo_pr_context_uses_incremental_range_from_explicit_sha(
     )
 
     assert context.input_base == first_sha
+    assert context.diff_scope == "since_existing"
     assert context.existing_pr == "feat: existing title\n\n### Features\n- old"
     assert "fix: add second" in context.commit_log
     assert "feat: add first" not in context.commit_log
@@ -380,6 +381,7 @@ def test_prepare_regenerates_when_rebase_carries_new_work(tmp_path: Path) -> Non
     assert ctx.no_changes is False
     assert ctx.existing_pr == "feat: cached title\n\ncached body"
     assert ctx.input_base == "main"
+    assert ctx.diff_scope == "branch"
     assert "feat: add f" in ctx.commit_log
     assert any("history was rewritten" in w for w in ctx.warnings)
 
@@ -476,13 +478,17 @@ def test_prepare_skips_fingerprint_on_unchanged_head(tmp_path: Path) -> None:
     assert ctx.content_id is None
 
 
-def test_prepare_stamps_fingerprint_when_regenerating(tmp_path: Path) -> None:
+def test_prepare_first_generation_stamps_fingerprint_and_diffs_the_base(
+    tmp_path: Path,
+) -> None:
     repo = _rebase_repo(tmp_path)
 
     ctx = prepare_repo_pr_context(repo, base_branch="main")
 
     assert ctx.no_changes is False
     assert ctx.content_id is not None
+    assert ctx.input_base == "main"
+    assert ctx.diff_scope == "branch"
 
 
 def test_repo_pr_context_annotations_resolve_at_runtime() -> None:
@@ -502,48 +508,6 @@ def test_prepare_declares_incremental_scope_on_the_cached_ancestor_path(
     assert ctx.diff_scope == "since_existing"
     assert "feat: add later work" in ctx.commit_log
     assert "f.txt" not in ctx.diff
-
-
-def test_prepare_declares_branch_scope_when_diffing_against_the_base(
-    tmp_path: Path,
-) -> None:
-    repo = _rebase_repo(tmp_path)
-
-    ctx = prepare_repo_pr_context(repo, base_branch="main")
-
-    assert ctx.input_base == "main"
-    assert ctx.diff_scope == "branch"
-
-
-def test_prepare_declares_branch_scope_after_a_rewrite_carrying_new_work(
-    tmp_path: Path,
-) -> None:
-    repo = _rebase_repo(tmp_path)
-    _seed_cache(repo)
-    _move_main_and_rebase(repo)
-    _commit(repo, "f.txt", "a\nb\nc\nd\n", "feat: more work")
-
-    ctx = prepare_repo_pr_context(repo, base_branch="main")
-
-    assert ctx.diff_scope == "branch"
-
-
-def test_prepare_declares_incremental_scope_from_an_explicit_previous_sha(
-    tmp_path: Path,
-) -> None:
-    repo = _make_repo(tmp_path)
-    _commit(repo, "one.txt", "one\n", "feat: add first")
-    first_sha = _git(repo, "rev-parse", "HEAD")
-    _commit(repo, "two.txt", "two\n", "feat: add second")
-
-    ctx = prepare_repo_pr_context(
-        repo,
-        base_branch="main",
-        existing_pr="feat: old title\n\nold body",
-        previous_head_sha=first_sha,
-    )
-
-    assert ctx.diff_scope == "since_existing"
 
 
 def test_suggested_branch_persists_across_exact_and_rebase_cache_hits(
