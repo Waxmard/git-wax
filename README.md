@@ -164,6 +164,7 @@ git-wax pull-all [depth]   # depth defaults to 4
 - A branch whose remote was deleted without being merged asks before switching
 - Questions take `y`, `N`, `a` (yes to all), or `q` (no to all)
 - Per-repo settings: `git config git-wax.pullIgnore true` skips a repo, `git-wax.pullBranch <name>` overrides the default branch, `git-wax.pullCmd '<command>'` runs that command instead of the fast-forward
+- Set `GIT_WAX_PULL_REPORT=<file>` to also write the skipped and failed repos to a file, one `dirty<TAB>name (branch)` or `failed<TAB>name (branch)` line each
 
 ### providers / models
 
