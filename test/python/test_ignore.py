@@ -146,6 +146,9 @@ def test_matches_any_pattern_skips_an_invalid_range() -> None:
         (r"a\*b", "a*b", "acb"),
         (r"[\]]x", "]x", "ax"),
         (r"[a\-z]q", "-q", "mq"),
+        ("v[[:digit:]]", "v1", "va"),
+        ("v[^[:alpha:]_]", "v1", "v_"),
+        ("v[[:punct:]]x", "v:x", "v/x"),
     ],
 )
 def test_matches_any_pattern_follows_git_glob_rules(

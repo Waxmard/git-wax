@@ -97,6 +97,8 @@ else:
         diff_stat=ctx.diff_stat,
         release_context=ctx.release_context,
         existing_pr=ctx.existing_pr,
+        churn_subjects=set(ctx.churn_subjects),
+        repo_guidance=git_ai.load_repo_instructions("."),
         diff_scope=ctx.diff_scope,
     )
     pr_text = git_ai.parse_mr_response(my_llm(system, user))

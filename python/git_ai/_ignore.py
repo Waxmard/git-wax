@@ -8,6 +8,22 @@ from pathlib import Path
 DEFAULT_EXCLUDES_FILE = "default-excludes.txt"
 IGNORE_FILENAME = ".git-ai-ignore"
 
+_POSIX_CLASS_RE = re.compile(r"\[:([a-z]+):\]")
+_POSIX_CLASSES = {
+    "alnum": "0-9A-Za-z",
+    "alpha": "A-Za-z",
+    "blank": r" \t",
+    "cntrl": r"\x00-\x1f\x7f",
+    "digit": "0-9",
+    "graph": "!-.0-~",
+    "lower": "a-z",
+    "print": " -.0-~",
+    "punct": r"!-.:-@\[-`{-~",
+    "space": r" \t\n\r",
+    "upper": "A-Z",
+    "xdigit": "0-9A-Fa-f",
+}
+
 
 def _parse_ignore_file(text: str) -> tuple[list[str], list[str]]:
     additions: list[str] = []
@@ -71,6 +87,11 @@ def _translate_char_class(segment: str, start: int) -> tuple[str, int]:
     first = idx
     body: list[str] = []
     while idx < len(segment) and (idx == first or segment[idx] != "]"):
+        posix = _POSIX_CLASS_RE.match(segment, idx)
+        if posix and posix[1] in _POSIX_CLASSES:
+            body.append(_POSIX_CLASSES[posix[1]])
+            idx = posix.end()
+            continue
         if segment[idx] == "\\" and idx + 1 < len(segment):
             idx += 1
             body.append(re.escape(segment[idx]))

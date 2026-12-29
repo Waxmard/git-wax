@@ -131,7 +131,7 @@ build/dist.js
 generated/**/*.ts
 vendor/
 
-# Always include this lockfile's full diff
+# Keep this lockfile's diff even when lockfiles total over 25 KB
 !package-lock.json
 ```
 
