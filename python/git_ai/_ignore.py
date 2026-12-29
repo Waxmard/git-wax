@@ -114,7 +114,10 @@ def _compile_pattern(pattern: str) -> re.Pattern[str] | None:
             parts.append(".*" if is_last else "(?:.*/)?")
         else:
             parts.append(_translate_segment(seg) + ("" if is_last else "/"))
-    return re.compile(rf"^(?:.*/)?(?:{''.join(parts)})(?:/.*)?$")
+    try:
+        return re.compile(rf"^(?:.*/)?(?:{''.join(parts)})(?:/.*)?$")
+    except re.error:
+        return None
 
 
 def matches_any_pattern(path: str, patterns: Iterable[str]) -> bool:
@@ -133,7 +136,7 @@ def to_pathspec_args(patterns: list[str] | tuple[str, ...] | None) -> list[str]:
         return []
     specs: list[str] = []
     for pattern in patterns:
-        stem = pattern.rstrip("/")
+        stem = pattern.strip("/")
         if not stem:
             continue
         specs.append(f":(top,exclude,glob)**/{stem}")

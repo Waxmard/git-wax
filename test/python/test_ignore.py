@@ -101,6 +101,10 @@ def test_to_pathspec_args_normalizes_a_directory_pattern() -> None:
     ]
 
 
+def test_to_pathspec_args_ignores_a_leading_slash() -> None:
+    assert to_pathspec_args(["/vendor/"]) == to_pathspec_args(["vendor/"])
+
+
 def test_to_pathspec_args_skips_a_slash_only_pattern() -> None:
     assert to_pathspec_args(["/"]) == []
 
@@ -135,3 +139,8 @@ def test_matches_any_pattern_handles_dotfiles_directories_and_globs() -> None:
     assert matches_any_pattern("dist/app.min.js", ["*.min.js"])
     assert not matches_any_pattern("", ["vendor/"])
     assert not matches_any_pattern("a.py", ["/"])
+
+
+def test_matches_any_pattern_skips_an_invalid_range() -> None:
+    assert not matches_any_pattern("a.py", ["[z-a]"])
+    assert matches_any_pattern("a.py", ["[z-a]", "*.py"])
