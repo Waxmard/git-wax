@@ -5,7 +5,13 @@ import subprocess
 from collections.abc import Iterable
 from pathlib import Path
 
-from ._ignore import DEFAULT_EXCLUDES, load_ignore_patterns, to_pathspec_args
+from ._ignore import (
+    DEFAULT_EXCLUDES,
+    load_ignore_patterns,
+    matches_any_pattern,
+    resolve_ignore_patterns,
+    to_pathspec_args,
+)
 
 DEFAULT_RELEASE_CONTEXT = (
     "Release context: no release tags found — treat all changes as unreleased"
@@ -334,6 +340,32 @@ def format_file_diffs(files: Iterable[tuple[str, str, str]]) -> str:
         f"diff --git a/{old_path} b/{new_path}\n{diff.rstrip(chr(10))}\n"
         for old_path, new_path, diff in files
     )
+
+
+def prepare_file_diffs(
+    files: Iterable[tuple[str, str, str]],
+    *,
+    ignore_text: str | None = None,
+) -> tuple[str, str]:
+    user_patterns = resolve_ignore_patterns(ignore_text, include_defaults=False)
+    active_patterns = resolve_ignore_patterns(ignore_text, include_defaults=True)
+    lockfile_patterns = [
+        p for p in DEFAULT_EXCLUDES if p in active_patterns and p not in user_patterns
+    ]
+    kept: list[tuple[bool, str]] = []
+    for old_path, new_path, patch in files:
+        path = new_path or old_path
+        if not path or matches_any_pattern(path, user_patterns):
+            continue
+        section = format_file_diffs([(old_path or path, new_path or path, patch or "")])
+        kept.append((matches_any_pattern(path, lockfile_patterns), section))
+    if not kept:
+        return "", ""
+    diff_stat = derive_diff_stat("".join(sec for _, sec in kept))
+    lockfile_bytes = sum(len(sec.encode("utf-8")) for is_lock, sec in kept if is_lock)
+    include_lockfiles = lockfile_bytes <= LOCKFILE_DIFF_LIMIT_BYTES
+    raw_diff = "".join(sec for is_lock, sec in kept if not is_lock or include_lockfiles)
+    return _omit_large_file_diffs(raw_diff), diff_stat
 
 
 _DIFF_FILE_HEADER = re.compile(

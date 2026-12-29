@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
+from functools import lru_cache
 from pathlib import Path
 
 DEFAULT_EXCLUDES_FILE = "default-excludes.txt"
@@ -29,17 +32,10 @@ DEFAULT_EXCLUDES: tuple[str, ...] = tuple(
 )
 
 
-def load_ignore_patterns(
-    repo_path: str | Path, *, include_defaults: bool = True
+def resolve_ignore_patterns(
+    ignore_text: str | None = None, *, include_defaults: bool = True
 ) -> list[str]:
-    additions: list[str] = []
-    negations: list[str] = []
-    ignore_path = Path(repo_path) / IGNORE_FILENAME
-    if ignore_path.is_file():
-        additions, negations = _parse_ignore_file(
-            ignore_path.read_text(encoding="utf-8")
-        )
-
+    additions, negations = _parse_ignore_file(ignore_text) if ignore_text else ([], [])
     defaults = DEFAULT_EXCLUDES if include_defaults else ()
     negated = set(negations)
     seen: set[str] = set()
@@ -50,6 +46,86 @@ def load_ignore_patterns(
         seen.add(pattern)
         result.append(pattern)
     return result
+
+
+def load_ignore_patterns(
+    repo_path: str | Path, *, include_defaults: bool = True
+) -> list[str]:
+    ignore_path = Path(repo_path) / IGNORE_FILENAME
+    text = ignore_path.read_text(encoding="utf-8") if ignore_path.is_file() else None
+    return resolve_ignore_patterns(text, include_defaults=include_defaults)
+
+
+def _normalize_rel_path(path: str) -> str:
+    norm = path
+    while norm.startswith(("/", "./")):
+        norm = norm[2:] if norm.startswith("./") else norm[1:]
+    return norm
+
+
+def _translate_char_class(segment: str, start: int) -> tuple[str, int]:
+    idx = start + 1
+    if idx < len(segment) and segment[idx] == "!":
+        idx += 1
+    if idx < len(segment) and segment[idx] == "]":
+        idx += 1
+    end = segment.find("]", idx)
+    if end == -1:
+        return r"\[", start + 1
+    body = segment[start + 1 : end].replace("\\", "\\\\")
+    if body.startswith("!"):
+        body = "^" + body[1:]
+    elif body.startswith("^"):
+        body = "\\" + body
+    return f"[{body}]", end + 1
+
+
+def _translate_segment(segment: str) -> str:
+    out: list[str] = []
+    i = 0
+    length = len(segment)
+    while i < length:
+        ch = segment[i]
+        if ch == "*":
+            out.append("[^/]*")
+            i += 1
+        elif ch == "?":
+            out.append("[^/]")
+            i += 1
+        elif ch == "[":
+            token, i = _translate_char_class(segment, i)
+            out.append(token)
+        else:
+            out.append(re.escape(ch))
+            i += 1
+    return "".join(out)
+
+
+@lru_cache(maxsize=256)
+def _compile_pattern(pattern: str) -> re.Pattern[str] | None:
+    stem = pattern.strip("/")
+    if not stem:
+        return None
+    segments = stem.split("/")
+    parts: list[str] = []
+    for idx, seg in enumerate(segments):
+        is_last = idx == len(segments) - 1
+        if seg == "**":
+            parts.append(".*" if is_last else "(?:.*/)?")
+        else:
+            parts.append(_translate_segment(seg) + ("" if is_last else "/"))
+    return re.compile(rf"^(?:.*/)?(?:{''.join(parts)})(?:/.*)?$")
+
+
+def matches_any_pattern(path: str, patterns: Iterable[str]) -> bool:
+    norm = _normalize_rel_path(path)
+    if not norm:
+        return False
+    for pattern in patterns:
+        compiled = _compile_pattern(pattern)
+        if compiled is not None and compiled.match(norm):
+            return True
+    return False
 
 
 def to_pathspec_args(patterns: list[str] | tuple[str, ...] | None) -> list[str]:

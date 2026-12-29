@@ -28,6 +28,7 @@ from ._git import (
     get_mr_release_context,
     get_release_context,
     get_staged_diff,
+    prepare_file_diffs,
 )
 from ._git_branch import (
     branch_content_id,
@@ -90,6 +91,7 @@ __all__ = [
     "parse_commit_response",
     "parse_mr_response",
     "parse_mr_response_with_branch",
+    "prepare_file_diffs",
     "prepare_repo_pr_context",
     "prune_pr_cache",
     "render_pr_diff",

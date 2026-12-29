@@ -12,6 +12,7 @@ from git_ai import (
     get_diff_stat,
     get_git_dir,
     get_staged_diff,
+    prepare_file_diffs,
     resolve_commit_base,
 )
 from git_ai._git import (
@@ -44,6 +45,84 @@ def test_format_file_diffs_yields_a_countable_git_diff() -> None:
         ["new.py", "|", "2", "+-"],
         ["empty.txt", "|", "0"],
     ]
+
+
+def test_prepare_file_diffs_includes_small_lockfile() -> None:
+    diff, stat = prepare_file_diffs(
+        [
+            ("a.py", "a.py", "@@ -1 +1 @@\n-old\n+new\n"),
+            ("uv.lock", "uv.lock", "@@ -1 +1 @@\n-old\n+new\n"),
+        ]
+    )
+    assert "diff --git a/uv.lock b/uv.lock" in diff
+    assert "diff --git a/a.py b/a.py" in diff
+    assert "uv.lock" in stat
+    assert "a.py" in stat
+
+
+def test_prepare_file_diffs_omits_large_aggregate_lockfiles_from_diff_only() -> None:
+    half = "+" + ("x" * (LOCKFILE_DIFF_LIMIT_BYTES // 2 + 500)) + "\n"
+    diff, stat = prepare_file_diffs(
+        [
+            ("uv.lock", "uv.lock", f"@@ -1 +1 @@\n{half}"),
+            (".terraform.lock.hcl", ".terraform.lock.hcl", f"@@ -1 +1 @@\n{half}"),
+        ]
+    )
+    assert diff == ""
+    assert "uv.lock" in stat
+    assert ".terraform.lock.hcl" in stat
+
+
+def test_prepare_file_diffs_negation_keeps_large_lockfile_in_diff() -> None:
+    big = "+" + ("x" * (LOCKFILE_DIFF_LIMIT_BYTES + 5_000)) + "\n"
+    diff, stat = prepare_file_diffs(
+        [("package-lock.json", "package-lock.json", f"@@ -1 +1 @@\n{big}")],
+        ignore_text="!package-lock.json\n",
+    )
+    assert "diff --git a/package-lock.json b/package-lock.json" in diff
+    assert "package-lock.json" in stat
+
+
+def test_prepare_file_diffs_drops_user_ignored_and_keeps_dot_directories() -> None:
+    diff, stat = prepare_file_diffs(
+        [
+            ("vendor/a.js", "vendor/a.js", "@@ -1 +1 @@\n+x\n"),
+            (
+                ".github/workflows/ci.yml",
+                ".github/workflows/ci.yml",
+                "@@ -1 +1 @@\n+y\n",
+            ),
+        ],
+        ignore_text="vendor/\n",
+    )
+    assert "vendor/a.js" not in diff
+    assert "vendor/a.js" not in stat
+    assert ".github/workflows/ci.yml" in diff
+    assert ".github/workflows/ci.yml" in stat
+
+
+def test_prepare_file_diffs_omits_large_non_lockfile_from_diff_only() -> None:
+    huge = "+" + ("x" * (FILE_DIFF_LIMIT_BYTES + 1_000)) + "\n"
+    diff, stat = prepare_file_diffs(
+        [
+            ("small.py", "small.py", "@@ -1 +1 @@\n+ok\n"),
+            ("huge.json", "huge.json", f"@@ -1 +1 @@\n{huge}"),
+        ]
+    )
+    assert "diff --git a/small.py b/small.py" in diff
+    assert "huge.json" not in diff
+    assert "huge.json" in stat
+
+
+def test_prepare_file_diffs_empty_all_ignored_and_deleted_fallback() -> None:
+    assert prepare_file_diffs([]) == ("", "")
+    assert prepare_file_diffs(
+        [("vendor/a.js", "vendor/a.js", "+x")],
+        ignore_text="vendor/\n",
+    ) == ("", "")
+    diff, stat = prepare_file_diffs([("gone.py", "", "@@ -1 +0,0 @@\n-old\n")])
+    assert "diff --git a/gone.py b/gone.py" in diff
+    assert "gone.py" in stat
 
 
 def test_git_output_fits_caps_stdout_read() -> None:
