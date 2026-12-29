@@ -151,17 +151,23 @@ def get_staged_diff(
     return _git(repo_path, "diff", "--staged", *pathspec)
 
 
+def _lockfile_patterns(
+    user_patterns: list[str], active_patterns: list[str]
+) -> list[str]:
+    return [
+        pattern
+        for pattern in DEFAULT_EXCLUDES
+        if pattern in active_patterns and pattern not in user_patterns
+    ]
+
+
 def _include_small_lockfile_diff(
     repo_path: str | Path, *diff_args: str
 ) -> tuple[str, list[str]]:
     repo_root = get_repo_root(repo_path)
     user_patterns = load_ignore_patterns(repo_root, include_defaults=False)
     active_patterns = load_ignore_patterns(repo_root)
-    lockfile_patterns = [
-        pattern
-        for pattern in DEFAULT_EXCLUDES
-        if pattern in active_patterns and pattern not in user_patterns
-    ]
+    lockfile_patterns = _lockfile_patterns(user_patterns, active_patterns)
     if lockfile_patterns:
         includes = [
             f":(top,glob)**/{pattern}{suffix}"
@@ -349,9 +355,7 @@ def prepare_file_diffs(
 ) -> tuple[str, str]:
     user_patterns = resolve_ignore_patterns(ignore_text, include_defaults=False)
     active_patterns = resolve_ignore_patterns(ignore_text, include_defaults=True)
-    lockfile_patterns = [
-        p for p in DEFAULT_EXCLUDES if p in active_patterns and p not in user_patterns
-    ]
+    lockfile_patterns = _lockfile_patterns(user_patterns, active_patterns)
     kept: list[tuple[bool, str]] = []
     for old_path, new_path, patch in files:
         path = new_path or old_path
