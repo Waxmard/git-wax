@@ -18,8 +18,6 @@ teardown() {
   unset XDG_CONFIG_HOME
 }
 
-# --- _setup_select (numbered fallback) ---
-
 _select() { # CHOICE DATA  -> runs _setup_select with numbered fallback, feeding CHOICE
   GIT_WAX_NO_FZF=1 bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
@@ -43,8 +41,6 @@ _select() { # CHOICE DATA  -> runs _setup_select with numbered fallback, feeding
   run _select 1 ""
   assert_failure
 }
-
-# --- _setup_print_summary (models shown / empty flagged) ---
 
 @test "_setup_print_summary: pinned models are listed, empty sections flagged" {
   cat >"$CONF" <<'EOF'
@@ -86,8 +82,6 @@ EOF
   assert_output --partial "(project: solo-proj)"
 }
 
-# --- _setup_existing_models (additive change-models support) ---
-
 @test "_setup_existing_models: lists pinned models, folding @profiles to base" {
   cat >"$CONF" <<'EOF'
 [vertex]
@@ -103,8 +97,6 @@ EOF
   [ "$(grep -c '^gemini-3.5-flash$' <<<"$output")" -eq 1 ]
 }
 
-# --- _setup_pick_projects (vertex project selection, free-text fallback) ---
-
 @test "_setup_pick_projects: free-text fallback splits a comma list" {
   local stub; stub="$(mktemp -d)"
   printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"  # no project list → free-text path
@@ -119,8 +111,6 @@ EOF
   assert_line "proj-a"
   assert_line "proj-b"
 }
-
-# --- vertex unification (one user-facing "Vertex AI") ---
 
 @test "_setup_conf_wizard_providers: vertex sections fold into one entry" {
   cat >"$CONF" <<'EOF'
@@ -172,8 +162,6 @@ EOF
   assert_line "gemini-3.5-flash"
 }
 
-# --- _setup_edit_existing menu (vertex-conditional projects action) ---
-
 # Drive the edit loop with the numbered fallback and EOF stdin: the menu prints
 # its options, then the action read hits EOF and exits via the Done default.
 _edit_menu() {
@@ -197,8 +185,6 @@ _edit_menu() {
   assert_success
   refute_output --partial "Change Vertex AI projects"
 }
-
-# --- _setup_detect_vertex_project (gcloud-backed project auto-pick) ---
 
 # _detect ACTIVE ENABLED_CSV -> runs _setup_detect_vertex_project against a
 # stubbed gcloud: ACTIVE is `config get-value project` output, ENABLED_CSV the
@@ -268,8 +254,6 @@ EOF
   assert_success
   assert_output ""
 }
-
-# --- vertex projects editing (seeding + replace semantics) ---
 
 @test "_setup_current_vertex_projects: prefers the shared projects list" {
   printf '[vertex]\nprojects = a, b\nproject = stray\n' >"$CONF"
@@ -395,8 +379,6 @@ EOF
   run cat "$CONF"
   assert_line "[vertex-gemini@b]"
 }
-
-# --- per-project vertex models (scoped writes) ---
 
 @test "_setup_current_vertex_projects: unions section projects with the shared list" {
   cat >"$CONF" <<'EOF'
@@ -620,8 +602,6 @@ EOF
   assert_output --partial "proj-b — gemini-3.1-pro-preview"
 }
 
-# --- _setup_change_models (replace-style model editing) ---
-
 # Pin discovery and recommendations so the numbered rows are stable and no
 # network call is made: rows become 1) sentinel, 2..) current, custom, suggested.
 _models_env() {
@@ -726,8 +706,6 @@ _models_env() {
   assert_output "vertex@proj-a"
 }
 
-# --- _setup_action_reset (re-run fresh flow over an existing config) ---
-
 @test "_setup_action_reset: declining keeps the config untouched" {
   printf '[gemini-api]\ngemini-3.5-flash\n' >"$CONF"
   run bash -c '
@@ -813,8 +791,6 @@ EOF
   [ "$(grep -c 'Vertex AI' <<<"$output")" -eq 1 ]
 }
 
-# --- _setup_multiselect (preselect, cancel-vs-confirm) ---
-
 # fzf stub that echoes its argv and confirms with no selection.
 _stub_fzf() {
   printf '#!/bin/sh\nprintf "%%s\\n" "$@" >&2\ncat >/dev/null\nexit 0\n' | write_stub "${1}/fzf"
@@ -881,8 +857,6 @@ _stub_fzf() {
   assert_output ""
 }
 
-# --- _setup_multiselect_numbered (no-fzf fallback) ---
-
 @test "_setup_multiselect_numbered: pre-marked rows show [x] and a bare Enter keeps them" {
   run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
@@ -917,8 +891,6 @@ b|b"
   assert_equal "$status" 2
 }
 
-# --- _setup_action_add (re-adding vertex attaches a project, keeps models) ---
-
 @test "_setup_action_add: re-adding vertex attaches a project inheriting the current pins" {
   cat >"$CONF" <<'EOF'
 [vertex-anthropic@old-proj]
@@ -948,8 +920,6 @@ EOF
   [ "$(grep -c '^claude-sonnet-5$' <<<"$output")" -eq 2 ]
   [ "$(grep -c '^gemini-3.6-flash$' <<<"$output")" -eq 2 ]
 }
-
-# --- GCP project discovery / picking ---
 
 @test "_setup_gcloud_projects: sweeps every gcloud login, active account first" {
   local stub; stub="$(mktemp -d)"
@@ -1052,8 +1022,6 @@ SH
   refute_output --partial "a@x.com"
 }
 
-# --- _setup_offer_account_pin (project visible only to a non-active login) ---
-
 _account_stub() { # DIR — gcloud active as a@x.com, projects split across logins
   write_stub "${1}/gcloud" <<'SH'
 #!/bin/sh
@@ -1129,8 +1097,6 @@ SH
   assert_success
   assert_output ""
 }
-
-# --- _setup_probe_key (API key validation before storing) ---
 
 _curl_code_stub() { # DIR CODE
   printf '#!/bin/sh\nprintf "%%s" "%s"\n' "$2" | write_stub "${1}/curl"
@@ -1357,8 +1323,6 @@ _curl_code_stub() { # DIR CODE
   refute_output --partial "RC"
   refute_output --partial "sk-secret-key"
 }
-
-# --- _setup_action_reset: the other saved settings ---
 
 _reset() { # ANSWERS -> runs _setup_action_reset with _setup_fresh stubbed
   run bash -c '

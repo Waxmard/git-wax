@@ -8,7 +8,7 @@ setup() {
   source "${REPO_ROOT}/lib/ai-common.sh"
   source "${REPO_ROOT}/bin/git-wax"
 
-  # Model lists come from live discovery now; block the network and seed each
+  # Model lists come from live discovery; block the network and seed each
   # provider's cache so cmd_models returns deterministic, offline results.
   export XDG_CONFIG_HOME="$(mktemp -d)"
   STUB="$(mktemp -d)"

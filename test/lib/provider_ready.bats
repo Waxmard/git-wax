@@ -33,8 +33,6 @@ exit 1
 EOF
 }
 
-# --- CLI providers ---------------------------------------------------------
-
 @test "provider_ready: claude-code fails when the CLI is absent" {
   PATH="$STUB_BIN" run provider_ready claude-code
   assert_failure
@@ -52,8 +50,6 @@ EOF
   assert_output --partial "Antigravity CLI not installed"
 }
 
-# --- key-based providers ---------------------------------------------------
-
 @test "provider_ready: openai-api succeeds with an env key" {
   export OPENAI_API_KEY="sk-test"
   run provider_ready openai-api
@@ -65,8 +61,6 @@ EOF
   assert_failure
   assert_output --partial "OPENAI_API_KEY not set"
 }
-
-# --- vertex providers ------------------------------------------------------
 
 @test "provider_ready: vertex succeeds with ADC auth and a project" {
   write_adc_gcloud_stub
@@ -88,8 +82,6 @@ EOF
   PATH="${STUB_BIN}:$PATH" run provider_ready vertex
   assert_success
 }
-
-# --- unknown ---------------------------------------------------------------
 
 @test "provider_ready: unknown provider fails" {
   run provider_ready bogus-provider

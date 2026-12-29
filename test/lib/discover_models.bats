@@ -32,8 +32,6 @@ stub_curl_fail() {
   printf '#!/bin/sh\nexit 22\n' | write_stub "${STUB}/curl"
 }
 
-# --- cache behaviour ---
-
 @test "discover_models: serves a fresh cache without fetching" {
   printf 'model-a\nmodel-b\n' >"${CACHE}/gemini-api.list"
   stub_curl_fail  # must not be consulted
@@ -73,8 +71,6 @@ JSON
   assert_failure
   assert_output ""
 }
-
-# --- per-provider fetch parsing / filtering ---
 
 @test "_fetch_models_gemini_api: keeps only generateContent models, strips prefix" {
   export GEMINI_API_KEY=x
@@ -311,8 +307,6 @@ JSON
   run cat "$glog"
   assert_line "creds=/x/creds.json"
 }
-
-# --- models.dev keyless fallback ---
 
 @test "_fetch_models_modelsdev: extracts the mapped provider, filters non-text" {
   cat >"${CACHE}/_modelsdev.json" <<'JSON'

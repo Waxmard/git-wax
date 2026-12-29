@@ -15,8 +15,6 @@ teardown() {
   rm -rf "$TEST_DIR"
 }
 
-# --- provider_key_meta -----------------------------------------------------
-
 @test "provider_key_meta: openai-api maps to service + env var" {
   run provider_key_meta openai-api
   assert_success
@@ -29,8 +27,6 @@ teardown() {
   run provider_key_meta vertex-gemini
   assert_failure
 }
-
-# --- shell_rc_path ---------------------------------------------------------
 
 @test "shell_rc_path: maps zsh, bash, fish, and unknown shells" {
   HOME="$TEST_DIR" run shell_rc_path zsh
@@ -53,8 +49,6 @@ teardown() {
   assert_output "${TEST_DIR}/zdot/.zshrc"
 }
 
-# --- format_key_export -----------------------------------------------------
-
 @test "format_key_export: POSIX escapes embedded single quotes (round-trips)" {
   run format_key_export MY_KEY "ab'c'd" bash
   assert_success
@@ -70,8 +64,6 @@ teardown() {
   assert_output "set -gx MY_KEY 'ab\\'cd'"
 }
 
-# --- persist_key_to_rc -----------------------------------------------------
-
 @test "persist_key_to_rc: appends an export and prints the rc path" {
   HOME="$TEST_DIR" SHELL=/bin/bash run persist_key_to_rc OPENAI_API_KEY sk-xyz
   assert_success
@@ -79,8 +71,6 @@ teardown() {
   run grep -F "export OPENAI_API_KEY='sk-xyz'" "${TEST_DIR}/.bashrc"
   assert_success
 }
-
-# --- store_api_key ---------------------------------------------------------
 
 write_security_stub() {
   write_stub "${STUB_BIN}/security" <<'EOF'

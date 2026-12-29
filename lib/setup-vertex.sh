@@ -217,14 +217,12 @@ _setup_pick_projects() {
   done < <(printf '%s\n' "${line//,/$'\n'}")
 }
 
-# ---------------------------------------------------------------------------
 # Vertex config shape. The wizard pins models PER PROJECT, in
 # [vertex-<family>@<project>] sections, so two GCP projects can run different
 # models. The older shared shape — base [vertex-gemini]/[vertex-anthropic]
 # sections multiplied across a [vertex] `projects =` list — still parses (see
 # parse_user_options) but the wizard refuses to edit it
 # (_setup_vertex_require_per_project).
-# ---------------------------------------------------------------------------
 
 # True when CONF holds a literal [NAME] provider section.
 _setup_conf_has_section() {
@@ -310,9 +308,7 @@ _setup_vertex_mirror_alias() {
 # either family's [vertex-<x>@PROFILE] section, else the profile name itself
 # (vertex_resolve's own fallback). A profile's address (the @suffix used in
 # section headers) and the GCP project it runs against are two different things
-# once a hand-written override is in play — conflating them is what let
-# re-picking the real project id create a duplicate profile alongside an
-# existing alias instead of recognizing it as the same project.
+# once a hand-written override is in play.
 _setup_vertex_resolved_project() {
   local conf="$1" profile="$2" v
   v=$(vertex_resolve "vertex-gemini@${profile}" project)
@@ -431,7 +427,7 @@ _setup_pick_vertex_scope() {
 # Interactive vertex auth assist: offer ADC login, then prompt for what vertex
 # needs — a project (which becomes its own [vertex-<family>@<project>] sections)
 # plus optional region/account written into the shared [vertex] block.
-# Service-account credentials= stays manual (see the README).
+# Service-account credentials= stays manual (see docs/configuration.md).
 _setup_vertex_assist() {
   local provider="$1" conf="$2"
   local label account project region input ans p m

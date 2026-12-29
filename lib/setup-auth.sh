@@ -57,21 +57,15 @@ _setup_prompt_api_key() {
   local key how rc ans probe
 
   printf '\n%s needs an API key.\n' "$label"
-  # fzf (the provider/model pickers immediately before this prompt) turns on
-  # bracketed-paste mode and its restore doesn't always land before this read,
-  # so a paste can arrive wrapped in \e[200~ / \e[201~. _setup_read disables
-  # the mode and scrubs the markers, stray control bytes, and padding — for
-  # every wizard prompt, not just this one: when the clipboard ends in a
-  # newline the closing marker lands in the *next* prompt's buffer.
   # `read -s` deliberately echoes nothing, which means a paste that worked
   # perfectly looks exactly like one that never arrived. Say so up front —
   # the "Captured N chars" line below closes the loop after Enter.
   _setup_read key "  Paste key (nothing will echo — that's expected; blank to skip): " silent
   if [[ -z "$key" ]]; then
     # `read -s` echoes nothing, so a paste the terminal swallowed is
-    # indistinguishable from a deliberate skip — which is exactly how this
-    # failed silently for so long. Offer the clipboard before giving up, and
-    # show a masked fingerprint of it so the user confirms the right thing.
+    # indistinguishable from a deliberate skip. Offer the clipboard before
+    # giving up, and show a masked fingerprint of it so the user confirms the
+    # right thing.
     local clip offer
     clip=$(_setup_clipboard)
     clip=$(printf '%s' "$clip" | tr -d '[:cntrl:]')

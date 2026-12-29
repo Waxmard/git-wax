@@ -17,10 +17,10 @@ assert_lists_providers() {
 $output"
 }
 
-@test "README.md: [provider] headers list matches GIT_WAX_PROVIDERS" {
-  grep -m1 'headers must be one of:' "${REPO_ROOT}/README.md" |
+@test "docs/configuration.md: [provider] headers list matches GIT_WAX_PROVIDERS" {
+  grep -m1 'headers must be one of:' "${REPO_ROOT}/docs/configuration.md" |
     sed 's/.*one of://; s/\. Unknown.*//' | grep -o '`[^`]*`' | tr -d '`' |
-    assert_lists_providers README.md
+    assert_lists_providers docs/configuration.md
 }
 
 @test "examples/options.conf: Valid providers list matches GIT_WAX_PROVIDERS" {

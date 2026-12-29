@@ -1,14 +1,10 @@
 #!/bin/bash
 # discovery.sh - live, cached model discovery (sourced via lib/ai-common.sh).
 
-# ---------------------------------------------------------------------------
-# Model discovery (live, cached)
-# ---------------------------------------------------------------------------
 # Model lists are fetched from each provider's own API rather than hardcoded, so
 # new models appear without a git-wax release. Results are cached to disk with a
 # TTL (network calls are slow; don't hit the API on every commit). Discovery is
-# best-effort: providers that can't be listed (the CLIs with no list endpoint,
-# or any provider whose creds aren't set yet) yield nothing, and every picker
+# best-effort: a provider that can't be listed yields nothing, and every picker
 # falls back to free-text entry. Nothing here gates validation — resolve_model
 # accepts any model ID; the provider API is the real validator.
 

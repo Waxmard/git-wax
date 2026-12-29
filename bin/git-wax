@@ -14,10 +14,6 @@ source "${SCRIPT_DIR}/../lib/setup.sh"
 # shellcheck source=lib/pull-all.sh
 source "${SCRIPT_DIR}/../lib/pull-all.sh"
 
-# ---------------------------------------------------------------------------
-# PR cache helpers
-# ---------------------------------------------------------------------------
-
 save_cached_pr() {
   local git_dir="$1"
   local branch_name="$2"
@@ -81,11 +77,9 @@ _file_mtime() {
   stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null
 }
 
-# ---------------------------------------------------------------------------
 # Open editor with generated message; commit on save, abort on quit-no-save.
 # Mirrors vim muscle memory: save (`:wq`) commits, quit (`:q`/`:q!`) aborts.
 # An emptied-and-saved buffer also aborts, matching native git.
-# ---------------------------------------------------------------------------
 _commit_prompt_and_run() {
   local msg="$1" note="${2:-}"
   if _is_interactive; then
@@ -141,10 +135,6 @@ _commit_prompt_and_run() {
     printf '%s\n' "$msg"
   fi
 }
-
-# ---------------------------------------------------------------------------
-# Subcommands
-# ---------------------------------------------------------------------------
 
 # _resolve_provider TOOL: fill the caller's PROVIDER/MODEL when no provider was given.
 _resolve_provider() {
@@ -266,13 +256,7 @@ cmd_pr() {
         shift 2
         ;;
       *)
-        # A bare provider token, "provider:model", or a profile-qualified
-        # vertex token (base@profile, optionally :model) — provider_is_valid
-        # is the single source of truth for what a provider token looks like
-        # (cmd_commit above delegates the same way), so recognizing one here
-        # never needs its own mirrored token list. "last" is commit-only
-        # (message reuse) and must still be rejected here, not run as a
-        # provider.
+        # "last" is commit-only, so it is rejected here instead of run as a provider.
         local cand_provider="${1%%:*}"
         if [[ "$cand_provider" != last ]] && provider_is_valid "$cand_provider"; then
           PROVIDER="$cand_provider"
@@ -281,9 +265,7 @@ cmd_pr() {
             shift
           else
             shift
-            # Accept any non-flag token as the model ID; resolve_model
-            # validates against both built-ins and custom entries in
-            # options.conf.
+            # Any non-flag token is a model ID; the provider API validates it.
             if [[ -n "${1:-}" && "$1" != --* ]]; then
               MODEL="$1"
               shift
@@ -400,10 +382,6 @@ cmd_setup() {
     _setup_fresh "$conf"
   fi
 }
-
-# ---------------------------------------------------------------------------
-# Dispatch
-# ---------------------------------------------------------------------------
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   migrate_git_ai_config
