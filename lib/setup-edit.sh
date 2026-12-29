@@ -97,7 +97,7 @@ _setup_clear_saved_settings() {
 # replaces CONF only once every edit worked.
 _setup_write_config() {
   local conf="$1" copy st=0
-  if [[ ! -r "$conf" || ! -s "$conf" ]]; then
+  if [[ ! -s "$conf" ]]; then
     render_options_conf | _conf_write_fresh "$conf"
     return
   fi

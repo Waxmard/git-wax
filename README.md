@@ -277,7 +277,7 @@ else:
         )
 ```
 
-To also get a short branch name, call `git_ai.parse_mr_response_with_branch(raw)`: it returns `.text` (the same text as `parse_mr_response`) and `.branch_name`. Pass the name as `save_cached_pr(..., suggested_branch=...)` and `prepare_repo_pr_context` returns it as `ctx.suggested_branch` on cache hits; saving without it clears the stored name.
+To also get a short branch name, call `git_ai.parse_mr_response_with_branch(raw, existing_pr=existing)`: it returns `.text` (the same text `parse_mr_response` returns for the same arguments) and `.branch_name`. Pass the name as `save_cached_pr(..., suggested_branch=...)` and `prepare_repo_pr_context` returns it as `ctx.suggested_branch` on cache hits; saving without it clears the stored name.
 
 `prepare_repo_pr_context` reuses `.git/pr-cache/` automatically, sets `no_changes=True` when `HEAD` matches the cached SHA — or when a rebase, an amend, or a merge of the base branch left `ctx.content_id` unchanged (the branch's diff-and-message content fingerprint) — so callers can skip the LLM entirely, and narrows the `diff`/`commit_log` to commits after the last generated `HEAD` when possible — reporting which it did as `ctx.diff_scope`, to forward straight to `build_mr_prompt`. Pass `fresh=True` to bypass the cache for one call, or `previous_head_sha=` to override the cached incremental base explicitly.
 

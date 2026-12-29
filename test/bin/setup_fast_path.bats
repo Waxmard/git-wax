@@ -184,6 +184,17 @@ deepseek-x
 base_url = https://h.test/v1'
 }
 
+@test "_setup_fast_path: reset leaves an unreadable config untouched" {
+  [ "$(id -u)" -ne 0 ] || skip "root can read any file"
+  printf '[openai-api]\nbase_url = https://h.test/v1\nm1\n' >"$CONF"
+  chmod 000 "$CONF"
+  run _fast "$CONF" codex
+  assert_failure
+  assert_output --partial "Failed to write"
+  chmod 600 "$CONF"
+  assert_equal "$(cat "$CONF")" $'[openai-api]\nbase_url = https://h.test/v1\nm1'
+}
+
 @test "_setup_fast_path: reset keeps a vertex profile's account and shared credentials" {
   printf '[vertex]\ncredentials = /k.json\n\n[vertex-gemini@p]\naccount = a@x\ngemini-old\n' >"$CONF"
   run _fast "$CONF" vertex

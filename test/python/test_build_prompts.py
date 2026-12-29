@@ -10,6 +10,7 @@ from git_ai import (
     neutralize_references,
     parse_commit_response,
     parse_mr_response,
+    parse_mr_response_with_branch,
 )
 
 _SAMPLE_DIFF = """\
@@ -368,8 +369,10 @@ def test_parse_mr_response_neutralizes_bare_issue_and_mr_refs() -> None:
 
 def test_parse_mr_response_keeps_refs_the_author_wrote() -> None:
     raw = "===TITLE===\nfix: x\n===BODY===\nMarsh Pit #6\n\nCloses #107"
-    parsed = parse_mr_response(raw, existing_pr="fix: x\n\nCloses #107")
+    existing = "fix: x\n\nCloses #107"
+    parsed = parse_mr_response(raw, existing_pr=existing)
     assert parsed == "fix: x\n\nMarsh Pit #\u200b6\n\nCloses #107"
+    assert parse_mr_response_with_branch(raw, existing_pr=existing).text == parsed
 
 
 def test_parse_mr_response_preserves_refs_in_literal_contexts() -> None:

@@ -672,10 +672,18 @@ class MrResponse(NamedTuple):
     branch_name: str
 
 
-def parse_mr_response_with_branch(raw: str) -> MrResponse:
-    """Parse an MR/PR response and return cleaned text plus a sanitized branch name."""
+def parse_mr_response_with_branch(
+    raw: str, *, existing_pr: str | None = None
+) -> MrResponse:
+    """Parse an MR/PR response and return cleaned text plus a sanitized branch name.
+
+    ``existing_pr`` works as in ``parse_mr_response``.
+    """
     pr_text, raw_branch = _extract_pr_sections(_parse_response(raw))
-    text = neutralize_references(_drop_trailing_noise_safe(pr_text))
+    keep = frozenset(
+        m.group(0) for m in _REFERENCE_TOKEN_RE.finditer(existing_pr or "")
+    )
+    text = neutralize_references(_drop_trailing_noise_safe(pr_text), keep=keep)
     branch = sanitize_branch_name(raw_branch) if raw_branch else ""
     if not branch:
         branch = derive_branch_name(text)
@@ -693,8 +701,4 @@ def parse_mr_response(raw: str, *, existing_pr: str | None = None) -> str:
     neutralized (see ``neutralize_references``) so the platform does not
     auto-link them, except those already in ``existing_pr``, which stay linked.
     """
-    pr_text, _ = _extract_pr_sections(_parse_response(raw))
-    keep = frozenset(
-        m.group(0) for m in _REFERENCE_TOKEN_RE.finditer(existing_pr or "")
-    )
-    return neutralize_references(_drop_trailing_noise_safe(pr_text), keep=keep)
+    return parse_mr_response_with_branch(raw, existing_pr=existing_pr).text
