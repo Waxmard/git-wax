@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.1.0](https://github.com/Waxmard/git-wax/compare/v8.0.0...v8.1.0) (2026-12-29)
+
+
+### Features
+
+* write shorter, plainer commit messages and PR descriptions ([#199](https://github.com/Waxmard/git-wax/issues/199)) ([931a49b](https://github.com/Waxmard/git-wax/commit/931a49be73e13da82efb887463d8300192ec3ad4))
+
 ## [8.0.0](https://github.com/Waxmard/git-wax/compare/v7.2.0...v8.0.0) (2026-12-21)
 
 
