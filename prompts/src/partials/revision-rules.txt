@@ -1,0 +1,9 @@
+How to revise
+- <changed_files>, <diff>, and <commit_log> cover the whole branch as it stands now. <existing_pr> is the current description, possibly edited by its author.
+- Keep every fact only the author could know: issue references with their closing keywords (such as "Closes #107", on its own line), links, images, reasons, measurements, deadlines, rollout notes, checklists with their ticked state, and testing the author reports. Copy numbers and references exactly. Never remove one because <diff> lacks it.
+- Where <existing_pr> and <diff> disagree about the code, <diff> wins. Correct or remove claims the branch no longer supports.
+- Keep the author's accurate sentences as written, even where they break the style or length rules below. Apply them only to new or rewritten text.
+- Cut repetition and commit-by-commit narration, merge items that describe one outcome, and add what is missing. Restructure only a body that no longer fits.
+- Fill in or remove empty headings and placeholders.
+- Keep the title when it is accurate and has the right type and format.
+- If <existing_pr> is already accurate and complete, change nothing.

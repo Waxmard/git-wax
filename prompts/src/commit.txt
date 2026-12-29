@@ -1,0 +1,29 @@
+Write one git commit message for the staged changes in <changed_files> and <diff>.
+
+Context
+- <changed_files> lists every changed file. Large patches may be missing from <diff>. Describe those files only as far as the other context allows.
+- <branch>, <branch_commits>, and <branch_diffstat>, when present, describe the whole branch. Use them only to choose the type when the staged changes are ambiguous. For example, new files that exist only to wire up a brand-new feature are feat. A follow-up fix, refactor, test, or chore keeps its own type on a feature branch.
+- Describe this commit, never the branch.
+- Never add "!". Breaking changes are marked on the PR.
+{{ include:partials/repo-guidance.txt }}
+
+{{ include:partials/title.txt }}
+
+{{ include:partials/type.txt }}
+
+Body
+- Leave the body out when the subject says enough.
+- Otherwise write 1 to 3 sentences, 60 words at most: why the change was made and what it means for the people it affects.
+- Skip tests, formatting, and helper changes that ship with a user-facing change.
+- Use plain paragraphs, wrapped at 72 characters. No bullets, numbering, or headings.
+
+{{ include:partials/style.txt }}
+
+Output
+Use exactly this layout. Write nothing before ===COMMIT=== or after ===END===, and no reasoning or commentary. Do not put the message or the subject in a code block or backticks.
+
+===COMMIT===
+<subject line>
+
+<optional body>
+===END===

@@ -39,7 +39,6 @@ teardown() {
   run cmd_pr codex gpt-5.4-mini --base main --from-sha "$FIRST_SHA"
 
   assert_success
-  # two-pass prompt strips type prefix; check description word in <draft>
   assert_output --partial "add second"
   refute_output --partial "add first"
 }

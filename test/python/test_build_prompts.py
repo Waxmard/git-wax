@@ -10,6 +10,7 @@ from git_ai import (
     neutralize_references,
     parse_commit_response,
     parse_mr_response,
+    parse_mr_response_with_branch,
 )
 
 _SAMPLE_DIFF = """\
@@ -366,6 +367,14 @@ def test_parse_mr_response_neutralizes_bare_issue_and_mr_refs() -> None:
     assert parse_mr_response(raw) == expected
 
 
+def test_parse_mr_response_keeps_refs_the_author_wrote() -> None:
+    raw = "===TITLE===\nfix: x\n===BODY===\nMarsh Pit #6\n\nCloses #107"
+    existing = "fix: x\n\nCloses #107"
+    parsed = parse_mr_response(raw, existing_pr=existing)
+    assert parsed == "fix: x\n\nMarsh Pit #\u200b6\n\nCloses #107"
+    assert parse_mr_response_with_branch(raw, existing_pr=existing).text == parsed
+
+
 def test_parse_mr_response_preserves_refs_in_literal_contexts() -> None:
     body = (
         "Use `#1` here.\n\n"
@@ -535,4 +544,13 @@ def test_parse_commit_response_preserves_mid_sentence_path_and_issue_refs() -> N
         "python/git_ai/_generate.py\n"
         "dropped valid lines.\n\n"
         "```\n# comment inside code fence\n```"
+    )
+
+
+def test_parse_commit_response_keeps_headings_and_rules_above_an_end_marker() -> None:
+    body = "feat: x\n\nIntro.\n\n## Migration\nRun it.\n\n---\nDone."
+    assert (
+        parse_commit_response(f"===COMMIT===\n{body}\n===END===\nBabble.")
+        == parse_commit_response(f"Reasoning:\n{body}\n===END===\nBabble.")
+        == body
     )

@@ -198,13 +198,12 @@ def build_mr_prompt(
 ) -> tuple[str, str]:
     """Build the (system_prompt, user_input) pair for MR/PR generation.
 
-    Selects the two-pass or fallback prompt template based on whether
-    ``commit_log`` (``GITAI_COMMIT``-prefixed, see :func:`format_commit_log`)
-    is mostly Conventional Commits, and an update-flavoured variant when
-    ``existing_pr`` is supplied. ``churn_subjects`` are commits that only
-    refine code introduced earlier in the same branch — folded into the draft
-    instead of emitted as standalone sections. Feed both returned strings to
-    your LLM, then run the response through :func:`parse_mr_response`.
+    Uses the update prompt when ``existing_pr`` is supplied. ``commit_log`` is
+    ``GITAI_COMMIT``-prefixed, see :func:`format_commit_log`.
+    ``churn_subjects`` are commits that only refine code introduced earlier in
+    the same branch — marked in the commit list so the model folds them into
+    the work they refine. Feed both returned strings to your LLM, then run the
+    response through :func:`parse_mr_response`.
 
     **Contract for ``diff`` / ``commit_log``.** ``diff_scope`` declares what
     they span, and is meaningful only alongside ``existing_pr``:
@@ -215,7 +214,9 @@ def build_mr_prompt(
       because the diff does not show it.
     - ``"branch"`` — they cover the whole branch as it now stands (e.g. a
       three-dot diff against the base, or a re-describe after a rebase). The
-      prompt may then prune content the branch no longer contains.
+      prompt then treats ``existing_pr`` as a draft to revise: facts only the
+      author could know are kept, and claims the branch no longer supports are
+      corrected or removed.
 
     Declaring ``"branch"`` while passing an incremental diff makes the model
     rewrite away everything ``existing_pr`` covers but the diff omits, so the
@@ -405,24 +406,28 @@ def _strip_commit_continuation(text: str, *, wrapped: bool = False) -> str:
     return text
 
 
+_END_MARKER_RE = re.compile(r"={2,} *END *={2,}[ \t]*$", re.MULTILINE)
+
+
+def _finish_commit_payload(payload: str, *, wrapped: bool) -> str:
+    finished = _finish_payload(payload, wrapped=wrapped)
+    if _END_MARKER_RE.search(payload):
+        return finished
+    return _strip_commit_continuation(finished, wrapped=wrapped)
+
+
 def _extract_commit_message(text: str) -> str:
     lines = text.split("\n")
     idx = _marker_index(lines, _COMMIT_MARKER)
     if idx >= 0:
         wrapped = _fence_open_at(lines[:idx])
-        after = _strip_commit_continuation(
-            _finish_payload("\n".join(lines[idx + 1 :]), wrapped=wrapped),
-            wrapped=wrapped,
-        )
+        after = _finish_commit_payload("\n".join(lines[idx + 1 :]), wrapped=wrapped)
         if after:
             return after
     for i, line in enumerate(lines):
         if _COMMIT_SUBJECT_RE.match(line.strip()):
             wrapped = _fence_open_at(lines[:i])
-            return _strip_commit_continuation(
-                _finish_payload("\n".join(lines[i:]), wrapped=wrapped),
-                wrapped=wrapped,
-            )
+            return _finish_commit_payload("\n".join(lines[i:]), wrapped=wrapped)
     return text
 
 
@@ -502,6 +507,9 @@ def enforce_subject_limit(message: str, limit: int = SUBJECT_LIMIT) -> SubjectTr
 BODY_WRAP_WIDTH = 72
 _PARAGRAPH_BREAK_RE = re.compile(r"(\n[ \t]*\n)")
 _LIST_ITEM_RE = re.compile(r"(?:[-*+]|\d+[.)]) ")
+_BLOCK_LINE_RE = re.compile(
+    r"#{1,6}[ \t]+\S|\|.+\|[ \t]*$|(?:-{3,}|\*{3,}|_{3,})[ \t]*$"
+)
 _TRAILER_LINE_RE = re.compile(r"[A-Za-z][A-Za-z0-9-]*:(?: \S.*)?")
 _FENCE_DELIM_RE = re.compile(r"[ \t]*((`|~)\2{2,})(.*)")
 _FENCE_ANY_RE = re.compile(r"`{3,}|~{3,}")
@@ -527,7 +535,10 @@ def _reflowable(lines: list[str], is_last: bool) -> bool:
     if is_last and all(_TRAILER_LINE_RE.fullmatch(ln) for ln in lines):
         return False
     return all(
-        ln[:1].strip() and not _LIST_ITEM_RE.match(ln) and not _FENCE_ANY_RE.search(ln)
+        ln[:1].strip()
+        and not _LIST_ITEM_RE.match(ln)
+        and not _BLOCK_LINE_RE.match(ln)
+        and not _FENCE_ANY_RE.search(ln)
         for ln in lines
     )
 
@@ -585,11 +596,16 @@ def _code_span_close(line: str, start: int, run: int) -> int:
     return m.end() if m else -1
 
 
-def _neutralize_plain(text: str) -> str:
-    return _REFERENCE_TOKEN_RE.sub(lambda m: m.group(1) + "\u200b" + m.group(2), text)
+def _neutralize_plain(text: str, keep: frozenset[str]) -> str:
+    return _REFERENCE_TOKEN_RE.sub(
+        lambda m: (
+            m.group(0) if m.group(0) in keep else m.group(1) + "\u200b" + m.group(2)
+        ),
+        text,
+    )
 
 
-def _neutralize_refs_inline(line: str) -> str:
+def _neutralize_refs_inline(line: str, keep: frozenset[str]) -> str:
     out: list[str] = []
     plain_start = 0
     i = 0
@@ -612,16 +628,17 @@ def _neutralize_refs_inline(line: str) -> str:
         if end <= i:
             i += 1
             continue
-        out.append(_neutralize_plain(line[plain_start:i]))
+        out.append(_neutralize_plain(line[plain_start:i], keep))
         out.append(line[i:end])
         plain_start = i = end
-    out.append(_neutralize_plain(line[plain_start:]))
+    out.append(_neutralize_plain(line[plain_start:], keep))
     return "".join(out)
 
 
-def neutralize_references(text: str) -> str:
+def neutralize_references(text: str, *, keep: frozenset[str] = frozenset()) -> str:
     """Insert a zero-width space between a bare ``#``/``!`` and its number.
 
+    References listed in ``keep`` (such as ``"#107"``) are left linkable.
     See ``python/AGENTS.md`` for why, and for the spans left verbatim.
     """
     out: list[str] = []
@@ -636,7 +653,7 @@ def neutralize_references(text: str) -> str:
         elif line.strip():
             indented = bool(_INDENTED_CODE_RE.match(line)) and (indented or prev_blank)
         verbatim = before or fence or indented
-        out.append(line if verbatim else _neutralize_refs_inline(line))
+        out.append(line if verbatim else _neutralize_refs_inline(line, keep))
         prev_blank = not line.strip()
     return "\n".join(out)
 
@@ -655,17 +672,25 @@ class MrResponse(NamedTuple):
     branch_name: str
 
 
-def parse_mr_response_with_branch(raw: str) -> MrResponse:
-    """Parse an MR/PR response and return cleaned text plus a sanitized branch name."""
+def parse_mr_response_with_branch(
+    raw: str, *, existing_pr: str | None = None
+) -> MrResponse:
+    """Parse an MR/PR response and return cleaned text plus a sanitized branch name.
+
+    ``existing_pr`` works as in ``parse_mr_response``.
+    """
     pr_text, raw_branch = _extract_pr_sections(_parse_response(raw))
-    text = neutralize_references(_drop_trailing_noise_safe(pr_text))
+    keep = frozenset(
+        m.group(0) for m in _REFERENCE_TOKEN_RE.finditer(existing_pr or "")
+    )
+    text = neutralize_references(_drop_trailing_noise_safe(pr_text), keep=keep)
     branch = sanitize_branch_name(raw_branch) if raw_branch else ""
     if not branch:
         branch = derive_branch_name(text)
     return MrResponse(text=text, branch_name=branch)
 
 
-def parse_mr_response(raw: str) -> str:
+def parse_mr_response(raw: str, *, existing_pr: str | None = None) -> str:
     """Strip fences, unwrap ``===TITLE===`` / ``===BODY===``, drop agent trailers.
 
     A ``===BRANCH===`` section is dropped; ``parse_mr_response_with_branch``
@@ -674,7 +699,6 @@ def parse_mr_response(raw: str) -> str:
     Falls back to the fence-stripped text when the markers are absent. Raises
     if the response cleans to empty. Bare ``#N`` / ``!N`` references are
     neutralized (see ``neutralize_references``) so the platform does not
-    auto-link them.
+    auto-link them, except those already in ``existing_pr``, which stay linked.
     """
-    pr_text, _ = _extract_pr_sections(_parse_response(raw))
-    return neutralize_references(_drop_trailing_noise_safe(pr_text))
+    return parse_mr_response_with_branch(raw, existing_pr=existing_pr).text

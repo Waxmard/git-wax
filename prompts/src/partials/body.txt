@@ -1,0 +1,8 @@
+Body
+- Aim for 80 words and never exceed 150, not counting Verification and breaking-change instructions. Scale the length to the number of separate changes, not the size of the diff.
+- One small change: no headings, 1 to 3 short sentences.
+- One larger change: "## Problem" then "## Fix" when something was broken, otherwise "## Overview" then "## Change". One short paragraph each.
+- Several changes: start the body with "## Problem" or "## Overview" and one or two sentences. Then use "## Fixes" or "## Changes" with one bullet per change, written as "- **Label:** outcome". One or two sentences per bullet.
+- Add "## Deployment" only when merging alone does not ship the change, and "## Sequencing" only when the context shows this PR must merge before or after another one. One or two sentences each.
+- Never group changes by commit type, such as "Features" or "Bug Fixes", and never add a catch-all section such as "Other" or "Smaller changes".
+- When users will notice part of the PR, leave out the parts they will not: refactors, helpers, tests, CI, and routine dependency updates. Keep one only when someone must act on it.

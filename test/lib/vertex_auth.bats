@@ -46,8 +46,8 @@ write_curl_stub() {
   write_stub "${STUB_BIN}/curl" <<'EOF'
 #!/usr/bin/env bash
 case "$*" in
-  *anthropic*) printf '{"content":[{"type":"text","text":"anthropic ok"}]}\n' ;;
-  *) printf '{"candidates":[{"content":{"parts":[{"text":"gemini ok"}]}}]}\n' ;;
+  *anthropic*) printf '{"content":[{"type":"text","text":"anthropic ok"}]}\n200' ;;
+  *) printf '{"candidates":[{"content":{"parts":[{"text":"gemini ok"}]}}]}\n200' ;;
 esac
 EOF
 }

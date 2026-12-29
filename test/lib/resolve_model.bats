@@ -1,10 +1,9 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-# Models are no longer validated against a fixed catalog: an explicit model is
-# passed through verbatim, and the default (when none is given) is the tool's
-# last saved pick, else the family's recommended model. Discovery never picks
-# the default.
+# An explicit model is passed through verbatim, and the default (when none is
+# given) is the tool's last saved pick, else the family's recommended model.
+# Discovery never picks the default.
 setup() {
   load_bats_libs
   TEST_REPO="$(make_test_repo)"
@@ -51,4 +50,17 @@ teardown() {
   run resolve_model "commit" "codex" ""
   assert_failure
   assert_output --partial "could not determine a model"
+}
+
+@test "run_provider: stops before any request when no model can be chosen" {
+  mkdir -p "${TEST_XDG}/git-wax" "${TEST_XDG}/bin"
+  printf '[openai-api]\nbase_url = https://h.test/v1\n' >"${TEST_XDG}/git-wax/options.conf"
+  write_stub "${TEST_XDG}/bin/curl" <<EOF
+#!/usr/bin/env bash
+touch "${TEST_XDG}/curl-called"
+EOF
+  OPENAI_API_KEY=k PATH="${TEST_XDG}/bin:$PATH" run run_provider commit openai-api "prompt" "input"
+  assert_failure
+  assert_output --partial "could not determine a model"
+  [ ! -e "${TEST_XDG}/curl-called" ]
 }

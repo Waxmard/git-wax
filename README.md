@@ -89,7 +89,7 @@ git-wax setup
 ```
 
 - **First run** (no config yet): enables every provider that already authenticates, pins each one's recommended model, and drops you on the config overview — a bare `Enter` finishes. For Vertex AI it also picks your GCP project automatically (your active gcloud project if it has the Vertex API enabled, else the first of your projects that does). When nothing is ready (or `GIT_WAX_NO_SETUP_FAST=1` is set), falls back to a readiness table and a manual provider/model picker (each family's recommended model leads the list) that exits when done — re-run `git-wax setup` anytime to make changes
-- **Later runs** (config exists): opens the overview with an edit menu — add a provider, remove one, change a provider's models, change Vertex AI projects, or **reset** (re-detect and start over) — applied **in place**, one change at a time, preserving everything else in the file (comments, vertex `account=`/`projects=` settings). Only a confirmed reset rewrites the file wholesale. The models and projects edits are both replace-style multi-selects: your current entries open **already marked**, and the set you leave marked replaces the old one — so you unmark what you want dropped and Tab (or Space) in what you want added, in a single pass. Projects added together get one model pick, applied to all of them (`Esc` or a blank entry keeps things as they are). Re-adding Vertex AI when it's already configured jumps straight to the project picker and keeps your pinned models, which apply to every project in the list
+- **Later runs** (config exists): opens the overview with an edit menu — add a provider, remove one, change a provider's models, change Vertex AI projects, or **reset** (re-detect and start providers and models over) — applied **in place**, one change at a time, preserving everything else in the file (comments, vertex `account=`/`projects=` settings). A confirmed reset replaces the providers and models, then asks whether to also clear the other saved settings it lists (blocked folders, a custom host, Vertex AI settings); they stay unless you answer yes. The models and projects edits are both replace-style multi-selects: your current entries open **already marked**, and the set you leave marked replaces the old one — so you unmark what you want dropped and Tab (or Space) in what you want added, in a single pass. Projects added together get one model pick, applied to all of them (`Esc` or a blank entry keeps things as they are). Re-adding Vertex AI when it's already configured jumps straight to the project picker and keeps your pinned models, which apply to every project in the list
 - Shows a single **Vertex AI** entry; whether a model runs via `vertex-gemini` or `vertex-anthropic` is inferred from the model id, never asked
 - For API-key providers, prompts for the key and offers to store it in your OS keychain or shell rc
 - For Vertex AI, offers to run `gcloud auth application-default login` and prompts for `project` (required) / `region` / `account`, written to the shared `[vertex]` block. Profiles and `credentials=` stay manual — see [Pinning a GCP account (Vertex)](#pinning-a-gcp-account-vertex)
@@ -121,11 +121,11 @@ git-wax mr [...]   # alias for pr
 ```
 
 - Reads the commit log and diff against the base branch
-- Produces a Conventional Commits title + a markdown body structured by purpose (`## Overview`/`## Problem` → `## Change` → `## Verification`), scaled to the size of the change — a one-concern PR gets a few sentences and no headings at all
+- Produces a Conventional Commits title and a short Markdown body scaled to the change; a small one-concern PR gets a few sentences and no headings
 - Auto-detects the base branch from the remote default (falls back to `main`)
 - Use `--base` to override (e.g. `--base dev`)
 - Saves the generated output per current-branch/base-branch pair under `.git/pr-cache/`; subsequent runs with the same pair refine the previous result automatically
-- A rebase or amend that leaves the branch's content unchanged reuses the cached text without an LLM call; one that carries new work (or rewords a commit) regenerates from the full branch diff
+- A rebase, an amend, or merging the base branch in reuses the cached text without an LLM call when the branch's own content is unchanged; with new work (or a reworded commit) it regenerates from the full branch diff
 - Cache entries for branches you've since deleted are pruned automatically
 - Use `--fresh` to ignore the saved output and regenerate from scratch
 - Use `--from-sha` to override the saved HEAD and regenerate only from commits after a specific prior generated commit
@@ -164,6 +164,7 @@ git-wax pull-all [depth]   # depth defaults to 4
 - A branch whose remote was deleted without being merged asks before switching
 - Questions take `y`, `N`, `a` (yes to all), or `q` (no to all)
 - Per-repo settings: `git config git-wax.pullIgnore true` skips a repo, `git-wax.pullBranch <name>` overrides the default branch, `git-wax.pullCmd '<command>'` runs that command instead of the fast-forward
+- Set `GIT_WAX_PULL_REPORT=<file>` to also write the skipped and failed repos to a file, one `dirty<TAB>name (branch)` or `failed<TAB>name (branch)` line each
 
 ### providers / models
 
@@ -219,24 +220,28 @@ They stay separate because `enforce_subject_limit` returns a `SubjectTrim`, not 
 import git_ai
 
 log = git_ai.format_commit_log((c.title, c.message) for c in mr_commits)
+diff = git_ai.format_file_diffs((f.old_path, f.new_path, f.diff) for f in mr_files)
+existing = f"{mr.title}\n\n{mr.description}" if mr.description else None
 system, user = git_ai.build_mr_prompt(
-    diff=diff_text,
+    diff=diff,
     commit_log=log,
-    existing_pr=current_pr_body or None,
-    # "since_existing" (default): diff covers only the commits added since
-    # current_pr_body was written. Pass "branch" only when it spans the whole MR.
-    diff_scope="since_existing",
+    existing_pr=existing,
+    diff_scope="branch",  # diff and log span the whole MR
 )
 raw = my_llm(system, user)
-pr_text = git_ai.parse_mr_response(raw)
+pr_text = git_ai.parse_mr_response(raw, existing_pr=existing)
 
 # Optional: render a compact ~ / + / - delta against the prior PR
-delta = git_ai.render_pr_diff(current_pr_body, pr_text, color=False) or None
+delta = git_ai.render_pr_diff(existing or "", pr_text, color=False) or None
 ```
 
 `diff_stat` and `release_context` are optional — when omitted, the diff stat is derived from the diff and a generic "no release tags found" context is used. As with commit prompts, a supplied stat permits an intentionally omitted diff. Both prompt builders automatically reduce individual file patches over 50 KB to their diff-stat entry.
 
-`diff_scope` matters only alongside `existing_pr`, and it is the one argument worth getting right: it declares what `diff` and `commit_log` span, and the update prompt is written to match. Under `"branch"` the model may prune content the branch no longer contains — so declaring it while passing an incremental diff makes it rewrite away everything `existing_pr` covers but the diff omits. The default is `"since_existing"`, whose failure mode is only a stale sentence left unpruned. Model selection, retries, auth, and error handling are the caller's responsibility (inside `my_llm`).
+Hosting APIs return per-file patches without `diff --git` headers. Build `diff` with `format_file_diffs`: raw patches without those headers produce an empty diff stat and bypass the 50 KB cap.
+
+Passing `existing_pr` to `parse_mr_response` keeps issue and MR references the author already wrote (such as `Closes #107`) linked. Any other bare `#N` or `!N` is neutralized so the platform does not auto-link it.
+
+`diff_scope` matters only alongside `existing_pr`, and it is the one argument worth getting right: it declares what `diff` and `commit_log` span, and the update prompt is written to match. Under `"branch"` the model revises the existing text, keeps facts only the author could know, and removes claims the branch no longer supports — so declaring it while passing an incremental diff makes it rewrite away everything `existing_pr` covers but the diff omits. The default is `"since_existing"`, whose failure mode is only a stale sentence left unpruned. Model selection, retries, auth, and error handling are the caller's responsibility (inside `my_llm`).
 
 **Repo-mode** (reads staged diff / `base..HEAD` from a local checkout):
 
@@ -272,11 +277,11 @@ else:
         )
 ```
 
-To also get a short branch name, call `git_ai.parse_mr_response_with_branch(raw)`: it returns `.text` (the same text as `parse_mr_response`) and `.branch_name`. Pass the name as `save_cached_pr(..., suggested_branch=...)` and `prepare_repo_pr_context` returns it as `ctx.suggested_branch` on cache hits; saving without it clears the stored name.
+To also get a short branch name, call `git_ai.parse_mr_response_with_branch(raw, existing_pr=existing)`: it returns `.text` (the same text `parse_mr_response` returns for the same arguments) and `.branch_name`. Pass the name as `save_cached_pr(..., suggested_branch=...)` and `prepare_repo_pr_context` returns it as `ctx.suggested_branch` on cache hits; saving without it clears the stored name.
 
-`prepare_repo_pr_context` reuses `.git/pr-cache/` automatically, sets `no_changes=True` when `HEAD` matches the cached SHA — or when a rebase/amend rewrote the branch without changing `ctx.content_id`, its diff-and-message content fingerprint — so callers can skip the LLM entirely, and narrows the `diff`/`commit_log` to commits after the last generated `HEAD` when possible — reporting which it did as `ctx.diff_scope`, to forward straight to `build_mr_prompt`. Pass `fresh=True` to bypass the cache for one call, or `previous_head_sha=` to override the cached incremental base explicitly.
+`prepare_repo_pr_context` reuses `.git/pr-cache/` automatically, sets `no_changes=True` when `HEAD` matches the cached SHA — or when a rebase, an amend, or a merge of the base branch left `ctx.content_id` unchanged (the branch's diff-and-message content fingerprint) — so callers can skip the LLM entirely, and narrows the `diff`/`commit_log` to commits after the last generated `HEAD` when possible — reporting which it did as `ctx.diff_scope`, to forward straight to `build_mr_prompt`. Pass `fresh=True` to bypass the cache for one call, or `previous_head_sha=` to override the cached incremental base explicitly.
 
-Data-mode is stateless. To get the same efficiency in remote consumers, persist the prior PR text + last generated head SHA yourself, fetch the incremental diff/log since that SHA from your SCM, and pass them to `build_mr_prompt(diff=..., commit_log=..., existing_pr=..., diff_scope="since_existing")`.
+Data-mode is stateless. For remote consumers, sending the whole MR with `diff_scope="branch"` is the recommended mode. If you track the last generated head SHA, you can send only new commits instead: persist the prior PR text + last generated head SHA yourself, fetch the incremental diff/log since that SHA from your SCM, and pass them to `build_mr_prompt(diff=..., commit_log=..., existing_pr=..., diff_scope="since_existing")`.
 
 **Async / agent-framework example** — the prompt builders are pure, so anything goes inside the LLM call. Pass `system` and `user` to whatever your SDK expects (Anthropic `system=` + `messages=[{"role": "user", ...}]`, OpenAI/Gemini message lists, ADK agent `instruction` + input, etc.):
 

@@ -138,13 +138,21 @@ print(text)
 '
 }
 
-# Print the API's own `error.message` from a JSON error body, empty when the
-# body isn't the shape we expect.
+# Print the API's own message from a JSON error body: `error` as an object or a
+# string, or a top-level `message`, optionally wrapped in a list. Empty when the
+# body isn't one of those shapes.
 _api_error_message() {
   "${GIT_WAX_PYTHON:-python3}" -c '
 import json, sys
 try:
-    print((json.loads(sys.stdin.read()).get("error") or {}).get("message", ""))
+    data = json.loads(sys.stdin.read())
+    if isinstance(data, list):
+        data = data[0]
+    msg = data.get("error") or data.get("message")
+    if isinstance(msg, dict):
+        msg = msg.get("message")
+    if isinstance(msg, str):
+        print(msg)
 except Exception:
     pass
 ' 2>/dev/null
@@ -154,40 +162,39 @@ except Exception:
 # Stage the JSON body (_stage_request_body SHAPE PROMPT MODEL, INPUT on stdin),
 # POST it with the caller's curl config CFG plus CURL_ARGs, and store the raw
 # response in VAR. Takes ownership of CFG: it and the body file are removed
-# before returning and on exit. Dies naming LABEL when staging or curl fails.
+# before returning and on exit. Dies naming LABEL when staging or curl fails, or
+# with the status and the API's own message on a non-2xx reply.
 _post_json() {
   local __var="$1" __label="$2" __cfg="$3" __shape="$4" __model="$5" __prompt="$6" __input="$7"
   shift 7
-  local __body="" __resp __st
+  local __body="" __resp __st __http __detail
   # shellcheck disable=SC2016
   _rm_on_exit 'rm -f "$__cfg" ${__body:+"$__body"}'
   __body=$(printf '%s' "$__input" | _stage_request_body "$__shape" "$__prompt" "$__model") ||
     die "Failed to build ${__label} request"
   __resp=$(curl -s -K "$__cfg" -H "content-type: application/json" \
-    --data-binary "@$__body" "$@")
+    --data-binary "@$__body" -w '\n%{http_code}' "$@")
   __st=$?
   rm -f "$__cfg" "$__body"
   [[ $__st -eq 0 ]] || die "${__label} request failed"
+  __http="${__resp##*$'\n'}"
+  __resp="${__resp%$'\n'*}"
+  if [[ "$__http" != 2* ]]; then
+    __detail=$(_api_error_message <<<"$__resp")
+    die "${__label} request failed (HTTP ${__http})${__detail:+: $__detail}"
+  fi
   printf -v "$__var" '%s' "$__resp"
 }
 
 _run_gemini_api() {
   local model="$1" prompt="$2" input="$3" key="$4"
-  local cfg response http detail
+  local cfg response
   # The key is a URL parameter, so the whole URL goes in the curl config file
   # rather than argv (keeps the key out of `ps`).
   _curl_cfg cfg \
     'url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s"\n' \
     "$model" "$key" || die "failed to create curl config file"
-  # No -f: a rejected key or unknown model is a 4xx whose body explains why, and
-  # this is the path a stale key lands on.
-  _post_json response "Gemini API" "$cfg" gemini "$model" "$prompt" "$input" -w '\n%{http_code}'
-  http="${response##*$'\n'}"
-  response="${response%$'\n'*}"
-  if [[ "$http" != 2* ]]; then
-    detail=$(_api_error_message <<<"$response")
-    die "Gemini API request failed (HTTP ${http})${detail:+: $detail}"
-  fi
+  _post_json response "Gemini API" "$cfg" gemini "$model" "$prompt" "$input"
   _extract_gemini_text <<<"$response" || die "Failed to parse Gemini API response"
 }
 
@@ -260,7 +267,7 @@ _run_vertex_api() {
   url=$(_vertex_endpoint "$project" "$region" "$publisher" "$model" "$method")
   _curl_cfg curl_cfg 'header = "Authorization: Bearer %s"\n' "$token" ||
     die "failed to create curl config file"
-  _post_json response "${label} API" "$curl_cfg" "$shape" "$model" "$prompt" "$input" -f "$url"
+  _post_json response "${label} API" "$curl_cfg" "$shape" "$model" "$prompt" "$input" "$url"
   "$extract" <<<"$response" || die "Failed to parse ${label} response"
 }
 
@@ -273,7 +280,7 @@ _run_anthropic_api() {
   _curl_cfg curl_cfg 'header = "x-api-key: %s"\n' "$key" ||
     die "failed to create curl config file"
   _post_json response "Anthropic API" "$curl_cfg" anthropic "$model" "$prompt" "$input" \
-    -f -H "anthropic-version: 2023-06-01" "https://api.anthropic.com/v1/messages"
+    -H "anthropic-version: 2023-06-01" "https://api.anthropic.com/v1/messages"
   _extract_anthropic_text <<<"$response" || die "Failed to parse Anthropic API response"
 }
 
@@ -297,7 +304,7 @@ _run_openai_compat_api() {
   _curl_cfg curl_cfg 'header = "Authorization: Bearer %s"\n' "$key" ||
     die "failed to create curl config file"
   _post_json response "$label" "$curl_cfg" "$shape" "$model" "$prompt" "$input" \
-    -f "${base}/chat/completions"
+    "${base}/chat/completions"
   _extract_openai_text <<<"$response" || die "Failed to parse ${label} response"
 }
 
@@ -319,7 +326,7 @@ run_provider() {
   if blocked=$(provider_blocked_dir "$provider"); then
     die "$provider is blocked in $blocked (deny_dirs in $(user_options_path))"
   fi
-  model=$(resolve_model "$tool_name" "$provider" "$selected_model")
+  model=$(resolve_model "$tool_name" "$provider" "$selected_model") || exit 1
 
   case $provider_base_name in
     claude-code)

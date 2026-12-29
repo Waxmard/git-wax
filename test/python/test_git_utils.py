@@ -3,6 +3,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from git_ai import (
+    derive_diff_stat,
+    format_file_diffs,
     get_branch_churn_subjects,
     get_branch_commit_subjects,
     get_default_branch,
@@ -16,7 +18,6 @@ from git_ai._git import (
     FILE_DIFF_LIMIT_BYTES,
     LOCKFILE_DIFF_LIMIT_BYTES,
     _git_output_fits,
-    count_conventional_commits,
     get_staged_diff_context,
     largest_diff_files,
 )
@@ -27,14 +28,22 @@ from git_ai._git_branch import (
     branch_content_id,
 )
 
-_MIXED = """\
-GITAI_COMMIT feat: add new feature
-GITAI_COMMIT WIP: half-done thing
-GITAI_COMMIT fix: correct a bug
-GITAI_COMMIT random commit message
-"""
 
-_EMPTY = ""
+def test_format_file_diffs_yields_a_countable_git_diff() -> None:
+    diff = format_file_diffs(
+        [
+            ("a.py", "a.py", "@@ -1 +1,2 @@\n-x\n+y\n+z\n"),
+            ("old.py", "new.py", "@@ -1 +1 @@\n-x\n+y"),
+            ("empty.txt", "empty.txt", ""),
+        ]
+    )
+
+    assert "diff --git a/old.py b/new.py\n@@ -1 +1 @@" in diff
+    assert [line.split() for line in derive_diff_stat(diff).splitlines()[:3]] == [
+        ["a.py", "|", "3", "++-"],
+        ["new.py", "|", "2", "+-"],
+        ["empty.txt", "|", "0"],
+    ]
 
 
 def test_git_output_fits_caps_stdout_read() -> None:
@@ -47,44 +56,6 @@ def test_git_output_fits_caps_stdout_read() -> None:
 
     process.stdout.read.assert_called_once_with(11)
     process.kill.assert_called_once()
-
-
-def test_count_mixed() -> None:
-    conventional, total = count_conventional_commits(_MIXED)
-    assert conventional == 2
-    assert total == 4
-
-
-def test_count_empty_log() -> None:
-    conventional, total = count_conventional_commits(_EMPTY)
-    assert conventional == 0
-    assert total == 0
-
-
-def test_count_ignores_body_lines() -> None:
-    log = "GITAI_COMMIT feat: add thing\nThis is a body line\nGITAI_COMMIT fix: bug\n"
-    conventional, total = count_conventional_commits(log)
-    assert conventional == 2
-    assert total == 2
-
-
-def test_count_all_types_recognized() -> None:
-    types = [
-        "feat",
-        "fix",
-        "refactor",
-        "docs",
-        "chore",
-        "ci",
-        "test",
-        "style",
-        "perf",
-        "build",
-    ]
-    log = "\n".join(f"GITAI_COMMIT {t}: something" for t in types)
-    conventional, total = count_conventional_commits(log)
-    assert conventional == len(types)
-    assert total == len(types)
 
 
 _LARGEST_DIFF = """\
@@ -885,3 +856,29 @@ def test_branch_content_id_cap_ignores_merge_commits(tmp_path: Path) -> None:
     )
 
     assert branch_content_id(repo, "main", max_commits=2) is not None
+
+
+def test_derive_diff_stat_decodes_git_quoted_paths() -> None:
+    diff = (
+        "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-x\n+y\n"
+        'diff --git "a/caf\\303\\251.txt" "b/caf\\303\\251.txt"\n@@ -0,0 +1 @@\n+z\n'
+        'diff --git "a/t\\t\\"q\\".txt" "b/t\\t\\"q\\".txt"\n@@ -1 +0,0 @@\n-z\n'
+    )
+    assert largest_diff_files(diff) == [
+        ("a.txt", 1, 1),
+        ("café.txt", 1, 0),
+        ('t\t"q".txt', 0, 1),
+    ]
+    assert "café.txt" in derive_diff_stat(diff)
+
+
+def test_get_diff_shows_non_ascii_paths(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_repo(repo)
+    subprocess.run(
+        ["git", "commit", "--allow-empty", "-m", "init"], cwd=repo, check=True
+    )
+    _commit_files(repo, {"café.txt": "x\n"}, "feat")
+
+    assert "b/café.txt" in get_diff(repo, "HEAD~1", three_dot=False)

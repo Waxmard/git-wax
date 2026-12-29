@@ -142,5 +142,11 @@ cmd_pull_all() {
   done 3< <(find . -maxdepth "$depth" -type d -name .git -prune | sort)
   (( ${#dirty[@]} )) && printf '\n\033[1;33m⚠ Dirty, not pulled (%d):\033[0m\n' "${#dirty[@]}" && printf '    %s\n' "${dirty[@]}"
   (( ${#failed[@]} )) && printf '\n\033[1;31m✗ Failed (%d):\033[0m\n' "${#failed[@]}" && printf '    %s\n' "${failed[@]}"
+  if [[ -n "${GIT_WAX_PULL_REPORT:-}" ]]; then
+    {
+      (( ${#dirty[@]} )) && printf 'dirty\t%s\n' "${dirty[@]}"
+      (( ${#failed[@]} )) && printf 'failed\t%s\n' "${failed[@]}"
+    } >"$GIT_WAX_PULL_REPORT"
+  fi
   return 0
 }

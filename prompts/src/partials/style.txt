@@ -1,0 +1,14 @@
+Writing style (title and body)
+- Write for someone who uses this project and has never read its code.
+- Lead with what changed for that person, then why. Say what happened before when it explains the change.
+- Name only what a reader types, sets, calls, or sees: commands, flags, settings, environment variables, public API names, and labels on screen. Put the ones they type in backticks.
+- Never name internal functions, classes, variables, or files, and never explain how the code works or what caused the problem inside it. The diff shows that. Name a file only when the reader edits or runs it. When nothing changes for users, you may name the tool or workflow that maintainers use.
+- Always keep what a reader must act on: a required version, a migration step, a setting that is off by default, or a known limit. If a feature is off by default or not connected yet, say so and do not claim users have it.
+- One idea per sentence, about 20 words at most. State each fact once. Cut any sentence the reader would not miss.
+- Use plain words, active voice, and present tense.
+- Do not use marketing words (seamless, robust, powerful, comprehensive, streamline, leverage), filler ("This PR", "Additionally", "It is worth noting"), "not just X but Y", trailing "-ing" clauses, em dashes, or "no-op".
+- State only what the context shows. Never invent a number, a test result, or an effect on users.
+
+Example
+Too technical: "`discover_models` now tries `models.dev` before the expired `<provider>.list` cache when the live fetch fails."
+Good: "Setup now lists newly released models even when it cannot reach the provider. Before, it showed an outdated saved list."

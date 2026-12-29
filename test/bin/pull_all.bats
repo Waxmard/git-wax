@@ -90,6 +90,14 @@ pull_all() { cmd_pull_all | sed $'s/\x1b\\[[0-9;]*m//g'; }
   assert_line "    e-ahead (br-e-ahead)"
 }
 
+@test "pull-all: GIT_WAX_PULL_REPORT gets the dirty and failed repos" {
+  echo x >e-ahead/untracked
+  git -C a-local remote set-url origin ../missing.git
+  GIT_WAX_PULL_REPORT="$WORK/report" run pull_all </dev/null
+  assert_success
+  assert_equal "$(cat report)" $'dirty\te-ahead (br-e-ahead)\nfailed\ta-local (feat-local)'
+}
+
 @test "pull-all: git-wax.pullCmd replaces the fast-forward" {
   git -C e-ahead config git-wax.pullCmd 'touch ran'
   run pull_all </dev/null

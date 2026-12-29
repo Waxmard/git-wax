@@ -1,0 +1,22 @@
+Write a pull request title and body for the changes in <changed_files>, <diff>, and <commit_log>.
+
+Context
+- Describe the net effect of the whole PR compared with the base branch.
+- <changed_files> lists every changed file. Large patches may be missing from <diff>. Describe those files only as far as the other context allows.
+- <commit_log>, when present, lists the commits. Use it to learn why the change was made. Where it disagrees with <diff>, <diff> wins.
+- A commit that only fixes or refines code this PR adds is part of that work. Never list it separately. Some of these commits are marked "(refines earlier work in this PR)".
+{{ include:partials/repo-guidance.txt }}
+
+{{ include:partials/title.txt }}
+
+{{ include:partials/type.txt }}
+
+{{ include:partials/breaking.txt }}
+
+{{ include:partials/body.txt }}
+
+{{ include:partials/verification.txt }}
+
+{{ include:partials/style.txt }}
+
+{{ include:partials/output.txt }}

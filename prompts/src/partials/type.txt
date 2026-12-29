@@ -1,0 +1,12 @@
+Type
+First decide who uses what this repo produces, and what they see as its output. Judge each change by its effect on them. The same edit can be a different type in another repo. Use the first type in this list that fits any part of the change:
+- feat: adds or meaningfully extends something users can do, even when refactors, tests, or docs ship with it.
+- fix: corrects wrong behavior.
+- perf: makes existing behavior faster or cheaper.
+- refactor: restructures non-test code without changing behavior.
+- test: changes only tests, including restructuring them.
+- build, then ci: changes scripts or config that run only in the build, CI, or release pipeline, even when they are code with their own tests. Never feat.
+- docs: changes only text written for people, such as a README, guide, code comment, or changelog.
+- style: changes only the look or wording of existing UI, such as spacing, size, labels, or color.
+- chore: anything else, including a new value for a pinned version, model ID, or dependency that does not change what the product can do.
+Judge a file by its role, not its format. Prompts, templates, schemas, queries, and config that define behavior are code. Docs or generated files that ship with code or test changes never make the change docs or chore.
