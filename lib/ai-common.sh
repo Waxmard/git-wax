@@ -135,7 +135,7 @@ save_last_provider() {
   save_last_choice "${1}-last-provider" "$2"
 }
 
-# Models are no longer a fixed catalog, so any saved id round-trips; the provider API validates the model at call time.
+# Any saved id round-trips; the provider API validates the model at call time.
 get_last_model() {
   local tool_name="$1"
   local provider="$2"
@@ -183,10 +183,8 @@ push_choice_history() {
   printf '%s\n' "${entries[@]}" >"$history_file" 2>/dev/null || true
 }
 
-# ---------------------------------------------------------------------------
 # Submodules — ai-common.sh is the umbrella entry point; sourcing it pulls in
 # the full helper surface. Split out for file size / readability.
-# ---------------------------------------------------------------------------
 # shellcheck source=lib/auth.sh
 source "${_AI_COMMON_DIR}/auth.sh"
 # shellcheck source=lib/discovery.sh

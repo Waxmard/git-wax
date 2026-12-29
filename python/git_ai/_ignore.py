@@ -65,19 +65,23 @@ def _normalize_rel_path(path: str) -> str:
 
 def _translate_char_class(segment: str, start: int) -> tuple[str, int]:
     idx = start + 1
-    if idx < len(segment) and segment[idx] == "!":
+    negated = segment[idx : idx + 1] in ("!", "^")
+    if negated:
         idx += 1
-    if idx < len(segment) and segment[idx] == "]":
+    first = idx
+    body: list[str] = []
+    while idx < len(segment) and (idx == first or segment[idx] != "]"):
+        if segment[idx] == "\\" and idx + 1 < len(segment):
+            idx += 1
+            body.append(re.escape(segment[idx]))
+        elif segment[idx] == "-":
+            body.append("-")
+        else:
+            body.append(re.escape(segment[idx]))
         idx += 1
-    end = segment.find("]", idx)
-    if end == -1:
+    if idx >= len(segment):
         return r"\[", start + 1
-    body = segment[start + 1 : end].replace("\\", "\\\\")
-    if body.startswith("!"):
-        body = "^" + body[1:]
-    elif body.startswith("^"):
-        body = "\\" + body
-    return f"[{body}]", end + 1
+    return f"[{'^/' if negated else ''}{''.join(body)}]", idx + 1
 
 
 def _translate_segment(segment: str) -> str:
@@ -95,6 +99,9 @@ def _translate_segment(segment: str) -> str:
         elif ch == "[":
             token, i = _translate_char_class(segment, i)
             out.append(token)
+        elif ch == "\\" and i + 1 < length:
+            out.append(re.escape(segment[i + 1]))
+            i += 2
         else:
             out.append(re.escape(ch))
             i += 1

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from git_ai._ignore import (
     DEFAULT_EXCLUDES,
     IGNORE_FILENAME,
@@ -133,3 +134,22 @@ def test_matches_any_pattern_handles_dotfiles_directories_and_globs() -> None:
 def test_matches_any_pattern_skips_an_invalid_range() -> None:
     assert not matches_any_pattern("a.py", ["[z-a]"])
     assert matches_any_pattern("a.py", ["[z-a]", "*.py"])
+
+
+@pytest.mark.parametrize(
+    ("pattern", "matching", "other"),
+    [
+        ("_[^g]*.py", "p/_ignore.py", "p/_git.py"),
+        ("_[!g]*.py", "p/_ignore.py", "p/_git.py"),
+        ("x[!a]y", "xzy", "x/y"),
+        (r"app/\[id\]/", "app/[id]/page.tsx", "app/i/page.tsx"),
+        (r"a\*b", "a*b", "acb"),
+        (r"[\]]x", "]x", "ax"),
+        (r"[a\-z]q", "-q", "mq"),
+    ],
+)
+def test_matches_any_pattern_follows_git_glob_rules(
+    pattern: str, matching: str, other: str
+) -> None:
+    assert matches_any_pattern(matching, [pattern])
+    assert not matches_any_pattern(other, [pattern])

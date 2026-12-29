@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # The parse/wrap/subject-limit and .git-ai-ignore/.git-ai-instructions rules
-# live only in Python now; these assert the shell reaches them and hands back
+# live only in Python; these assert the shell reaches them and hands back
 # the right bytes. Rule coverage itself is in test/python/ (test_commit_cli.py,
 # test_subject_limit.py, test_ignore.py, ...).
 load '../helpers/common'

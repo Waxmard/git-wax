@@ -10,28 +10,19 @@ Takes a tool name (`commit` or `pr`) plus prompt and input, and emits the model'
 
 A provider token may be profile-qualified (`base@profile`): dispatch on the base, but look up account/project config under the full token, which is the config section name.
 
-**Adding an OpenAI-compatible bearer-auth provider**: `openai-api` is the only bearer-auth provider. Another one means a new `case` arm wherever `openai-api` appears (`git grep openai-api lib/`), plus a `GIT_WAX_PROVIDERS` entry, the `README.md` provider table and a `recommended-models.conf` family line. A `case` pattern can't be built from an expanded variable (a `|` inside `$var` is one literal alternative, not alternation), so the arg loops in `bin/git-wax` call `provider_is_valid` instead of listing tokens.
+**Adding an OpenAI-compatible bearer-auth provider**: `openai-api` is the only bearer-auth provider. Another one means a new `case` arm wherever `openai-api` appears (`git grep openai-api lib/`), plus a `GIT_WAX_PROVIDERS` entry, the `README.md` auth table, the header list in `docs/configuration.md` and a `recommended-models.conf` family line. A `case` pattern can't be built from an expanded variable (a `|` inside `$var` is one literal alternative, not alternation), so the arg loops in `bin/git-wax` call `provider_is_valid` instead of listing tokens.
 
 Per-provider notes worth knowing before editing:
 
-- **Every `curl` path** builds its JSON through `_stage_request_body SHAPE PROMPT [MODEL]`, which reads the payload on **stdin** and writes the body to a caller-owned temp file, posted as `--data-binary @path`. Neither payload nor body may ride an argv or env string: Linux caps a *single* one of either at `MAX_ARG_STRLEN` (131072 bytes), so a diff well inside `GIT_AI_MAX_DIFF_BYTES` fails `execve` there. The prompt (a packaged file) stays in env. Shapes: `gemini` (AI Studio and Vertex), `openai`, `deepseek` (`openai` + no thinking), `anthropic`, and `vertex-anthropic` (`anthropic_version`, no `model`).
+- **Every `curl` path** stages its JSON with `_stage_request_body` and posts it with `--data-binary @path`. Never put the payload or body in an argv or env string: Linux caps a single one at 131072 bytes, so a diff well inside `GIT_AI_MAX_DIFF_BYTES` fails `execve`.
 - **`gemini-api`** posts directly to `generativelanguage.googleapis.com` with an API key. Do not route it through a CLI. The key is a URL parameter, so the whole URL goes in a curl config file to keep it out of `ps`. `_post_json` calls curl without `-f` for every provider: a rejected key or bad model id returns a 4xx whose body explains why, and `_api_error_message` surfaces it.
 - **`antigravity`** drives the `agy` CLI on a cached Google-account OAuth login — there is no key to probe, so `provider_ready` can only check for the binary. Prompt and input are piped on `stdin` with `-p` omitted (`agy` reads `stdin` and enters print mode only when `-p` is absent; passing `-p` causes `agy` to ignore `stdin`, and `-p @path` is sent literally to the model rather than expanded client-side). `--disable-slash-commands` stops a diff line opening with `/` being read as a slash command. There is deliberately no `--mode plan`: agy ignores it alongside `--disable-slash-commands`, and a one-shot generation has nothing to plan. Its model ids pin reasoning effort (`gemini-3.7-flash-medium`), so `antigravity` is its own family in `recommended-models.conf`. With our flags it can still read absolute paths (probed 2026-09-29, agy 1.2.13: it returned the first line of `/etc/hosts`) and agy has no flag to turn tools off, so a prompt-injected payload can pull local files into the output and send them to Google; the empty cwd only removes the repo.
 - **`claude-code`** passes `--max-turns 3`; a cap of 1 aborts a reasoning model with "Reached max turns" before any text is emitted. The prompt replaces the stock one via `--system-prompt`. `CLAUDE_CODE_SAFE_MODE=1` (env, so older CLIs ignore it) stops hooks and plugins injecting text, yet `~/.claude/settings.json` privacy env still loads; `--setting-sources` would drop it.
-- **`codex`** reads the payload on stdin and writes to `--output-last-message`, so its result comes from a temp file, not stdout. Shell execution is off (`--disable shell_tool --disable unified_exec`); a read-only sandbox alone still lets model-run commands read the whole disk.
-- **Vertex** resolves `account` / `credentials` / `project` / `region` from the provider's own config section first, then the environment, and prints which combination it used to stderr before the call. Gemini and Anthropic share a request path but differ in publisher and response shape.
-
-`_extract_gemini_text` is shared between the AI Studio and Vertex paths. It joins every non-`thought` text part: thinking models return reasoning as flagged parts, so `parts[0]` is not reliably the answer.
+- **`codex`**: Shell execution is off (`--disable shell_tool --disable unified_exec`); a read-only sandbox alone still lets model-run commands read the whole disk.
 
 ## Model discovery (`discovery.sh`)
 
-There is **no hardcoded catalog** — lists come from each provider's own API so new models appear without a git-wax release. `discover_models PROVIDER [--refresh]` serves a disk cache (`$XDG_CONFIG_HOME/git-wax/models-cache/<provider>.list`, TTL via `GIT_WAX_MODELS_TTL_MIN`, default 24h), else fetches and caches, else falls back as below.
-
-Resolution order is authed API → keyless `models.dev/api.json` (never written to the provider cache) → stale cache → free-text entry, which is what lets a provider with no credentials still populate a picker. Notable per-provider behaviour:
-
-- `claude-code` / `codex` have no list endpoint and borrow the matching API's catalog.
-- `antigravity` uses `agy models`, the only source for its effort-suffixed ids, and therefore has no models.dev mapping to fall back to.
-- Vertex reads Model Garden with a gcloud token, filtered to text-generation models. Its stale cache comes before models.dev, which maps it to the public Google and Anthropic lists rather than Vertex's.
+There is **no hardcoded catalog** — lists come from each provider's own API so new models appear without a git-wax release. Fallback order is in `discover_models`' header. models.dev results are never written to the provider cache. Vertex tries its stale cache before models.dev, which maps it to the public Google and Anthropic lists instead of Vertex's. `antigravity` has no models.dev mapping, because only `agy models` knows its effort-suffixed ids.
 
 Discovery is suggestions-only. `resolve_model` passes an explicit model through verbatim — the provider API is the real validator — falling back to the tool's last saved pick, then `recommended_model`. Discovery never picks a default: catalog order (models.dev is sorted reverse-lexically) says nothing about which id an account can use.
 
@@ -39,20 +30,13 @@ Discovery is suggestions-only. `resolve_model` passes an explicit model through 
 
 `list_options` treats a **present** `options.conf` as authoritative: only pinned entries are offered, and an empty `[provider]` section hides that provider. Live discovery feeds the picker **only** when no `options.conf` exists, otherwise enabling a provider with no pins would flood it with every discovered model.
 
-Section headers are validated with `provider_is_valid`; an unrecognised header (including the shared `[vertex]` block, which is not a runnable provider) clears the current section so model ids under it are skipped, while its `key=value` lines are still read as settings. Model ids never contain `=`, which is how the two are told apart.
-
 Vertex models are pinned **per project** in `[vertex-<family>@<project>]` sections. The older shared shape (base sections plus a `[vertex] projects =` list) still parses and expands.
 
 ## Setup wizard (`setup*.sh`)
 
 `cmd_setup` in `bin/git-wax` is a thin dispatcher; everything else is `_setup_*` here. The flow branches on whether `options.conf` already exists.
 
-**No config → `_setup_fresh`** probes `provider_ready` across providers to build the ready set, then either:
-
-- **`_setup_fast_path`** (ready set non-empty, `GIT_WAX_NO_SETUP_FAST` unset) — zero questions: enable every ready provider with its `recommended_model` pin, seed the per-repo default, land on the config overview.
-- **`_setup_manual`** — status table, then provider and model pickers (fzf, or numbered when `GIT_WAX_NO_FZF` is set). Recommended ids come **pre-marked** so a bare Enter accepts them; a sentinel row takes a custom id.
-
-`setup-shadow.sh` detects a second git-wax installed as an npm global and offers to remove it, since the shadowing copy is what `PATH` actually runs.
+**No config → `_setup_fresh`**: `_setup_fast_path` when any provider is ready (it must ask nothing), else `_setup_manual`.
 
 Backing out of the provider pick returns cleanly with nothing written rather than dying — the wizard also auto-launches from `cmd_commit`/`cmd_pr` via `maybe_first_run_setup`, where dying would fail that commit. Auto-launch is gated off by `CI`, `GIT_WAX_NO_SETUP`, and a non-tty stdin/stdout, and only ever reaches the fresh flow.
 
@@ -68,15 +52,11 @@ The wizard hides the internal `vertex-gemini` / `vertex-anthropic` split, routin
 
 - Per-project section headers — not a `projects =` key — are the record of which projects are configured (`vertex_section_projects`, which `provider_ready` also counts).
 - `_setup_vertex_require_per_project` refuses to edit a config with `project`/`projects` on a base section; such a config still runs, "Reset" converts it, "Remove a provider → Vertex AI" works on any shape, and a first-time project typed in `_setup_vertex_assist` moves any base-section pins into the project's own sections.
-- `_setup_vertex_mirror_alias` copies a sibling family's `project =` onto a section the wizard just created, never onto one the user already had.
-- A section suffix is an address, not necessarily the GCP project: `_setup_vertex_resolved_project` finds the real project behind a hand-written `project =` alias, and `_setup_vertex_add_project` uses it to return **2** (not 0) for an already-aliased project.
-- Re-adding an already-configured `vertex` means "attach another GCP project": straight to the project picker, then the model editor pre-marked with what vertex pins elsewhere. A batch of new projects is asked once and written to each.
 - `_setup_pick_vertex_scope` asks one-project-or-all only when more than one is configured. A config with no project anywhere stays on the base sections — vertex resolves its project from the environment at run time and must keep working.
-- Project suggestions sweep **every** `gcloud auth list` login (capped at 5, active first), not just the active one, and both pickers carry a `=custom=` row for an id no login can see. A login whose listing fails is named on stderr, or a dead credential is indistinguishable from an account with no projects. A pin prompt (`_setup_offer_account_pin`) is offered per picked project whenever the account it would resolve to (inherited from `[vertex-<family>]`/`[vertex]`, or the active login) differs from the login that can see it; it is written to that project's own `[vertex-gemini@P]`/`[vertex-anthropic@P]` sections, never the shared `[vertex]`, since vertex otherwise mints its token from the wrong account and fails at run time.
 
 ### Auth-assist
 
-`_setup_ensure_auth` prompts for API keys after selection and checks each pasted key against the provider's models endpoint (`_setup_probe_key`: 0 accepted, 1 rejected, 2 indeterminate for no curl / offline / an unexpected status; `GIT_WAX_NO_KEY_PROBE=1` skips the probe entirely, returning 2). `_setup_prompt_api_key` treats indeterminate the same as rejected — both ask "Save it anyway?" before writing anything, since an unverifiable key and a corrupted paste look identical here and neither should land in the keychain silently. Confirmed keys store to the keychain (`store_api_key`) or the shell rc (`persist_key_to_rc`, plaintext — warn the user). CLI providers get an install hint instead. Vertex gets `_setup_vertex_assist`: ADC login, then `project` / `region` / `account`, with the project recorded and normalized so models already on the base sections land in it rather than being stranded.
+`_setup_prompt_api_key` treats an indeterminate probe the same as a rejected one: both ask "Save it anyway?", since an unverifiable key and a corrupted paste look identical and neither may land in the keychain silently. `persist_key_to_rc` writes plaintext, so warn the user first.
 
 **Every interactive wizard prompt goes through `_setup_read VAR PROMPT [silent]`** (`setup.sh`), never a bare `read -rp`.
 

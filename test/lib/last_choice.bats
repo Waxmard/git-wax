@@ -13,8 +13,6 @@ teardown() {
   rm -rf "$TEST_REPO"
 }
 
-# --- get_last_choice / save_last_choice ---
-
 @test "get_last_choice: returns fallback when no state file exists" {
   run get_last_choice "commit-last-provider" "vertex-gemini"
   assert_success
@@ -35,8 +33,6 @@ teardown() {
   assert_output "codex"
 }
 
-# --- get_last_provider / save_last_provider ---
-
 @test "save_last_provider + get_last_provider: profile-qualified token round-trips" {
   save_last_provider "commit" "vertex-anthropic@acme"
   run get_last_provider "commit"
@@ -50,8 +46,6 @@ teardown() {
   assert_success
   assert_output ""
 }
-
-# --- get_last_model / save_last_model ---
 
 @test "get_last_model: per-provider isolation" {
   save_last_model "commit" "claude-code" "claude-opus-4-6"
