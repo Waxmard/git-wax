@@ -2,8 +2,8 @@
 load '../helpers/common'
 
 # Immutable fixtures built once per file (exported so per-test setup() sees
-# them): a seeded model cache covering EVERY provider list_options iterates — a
-# provider with no cache would take discover_models' fetch-fail cascade (a few
+# them): a seeded model cache for the providers these tests assert on. A
+# provider with no cache takes discover_models' fetch-fail cascade (a few
 # hundred ms of subprocess churn) on every single call.
 setup_file() {
   export CACHE_TPL="$(mktemp -d)"
@@ -25,8 +25,8 @@ setup() {
   TEST_REPO="$(make_test_repo)"
   cd "$TEST_REPO"
   source "${REPO_ROOT}/lib/ai-common.sh"
-  # Isolate from any real ~/.config/git-wax/options.conf; history/saved-message
-  # writes land here, so each test gets its own copy of the seeded cache.
+  # Isolate from any real options.conf; each test gets its own copy of the
+  # seeded cache.
   export XDG_CONFIG_HOME="$(mktemp -d)"
   mkdir -p "${XDG_CONFIG_HOME}/git-wax"
   cp -R "$CACHE_TPL" "${XDG_CONFIG_HOME}/git-wax/models-cache"
@@ -89,7 +89,6 @@ teardown() {
   push_choice_history commit "claude-code:claude-opus-4-6"
   run list_options commit
   assert_success
-  # "last" pushed to history but saved message never existed — should be skipped
   refute_output --partial "last|reuse saved message"
   assert_line --index 0 "claude-code:claude-opus-4-6|claude-opus-4-6 · Claude Code"
 }

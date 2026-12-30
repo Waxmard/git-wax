@@ -30,14 +30,12 @@ teardown() {
 }
 
 @test "_setup_check_shadow: no-ops silently when npm is absent" {
-  # A PATH with no npm at all → command -v npm fails → early return, no output.
   PATH="$TEST_DIR/empty" run _setup_check_shadow
   assert_success
   assert_output ""
 }
 
 @test "_setup_check_shadow: no-ops when the npm package is not installed" {
-  # groot has no @waxmard/git-wax dir → nothing to offer.
   PATH="$TEST_DIR/bin:$PATH" run _setup_check_shadow
   assert_success
   assert_output ""

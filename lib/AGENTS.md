@@ -2,7 +2,7 @@
 
 Guidance for AI coding agents working under `lib/`. The repo-wide guide is the root `AGENTS.md`.
 
-Files load through the `lib/ai-common.sh` umbrella (core helpers + `auth`/`discovery`/`config`/`provider`); `lib/setup.sh` is a second umbrella over `setup-edit`/`setup-auth`/`setup-vertex`/`setup-shadow`. Both splits exist to stay under the 800-line cap without changing what a caller sources. `make install` symlinks every `lib/*.sh`.
+The umbrella layout is in the root guide. `make install` symlinks every `lib/*.sh`.
 
 ## `run_provider()` (`provider.sh`)
 
@@ -34,13 +34,11 @@ Vertex models are pinned **per project** in `[vertex-<family>@<project>]` sectio
 
 ## Setup wizard (`setup*.sh`)
 
-`cmd_setup` in `bin/git-wax` is a thin dispatcher; everything else is `_setup_*` here. The flow branches on whether `options.conf` already exists.
-
-**No config → `_setup_fresh`**: `_setup_fast_path` when any provider is ready (it must ask nothing), else `_setup_manual`.
+The fast path must ask nothing.
 
 Backing out of the provider pick returns cleanly with nothing written rather than dying — the wizard also auto-launches from `cmd_commit`/`cmd_pr` via `maybe_first_run_setup`, where dying would fail that commit. Auto-launch is gated off by `CI`, `GIT_WAX_NO_SETUP`, and a non-tty stdin/stdout, and only ever reaches the fresh flow.
 
-**Config exists → `_setup_edit_existing`** prints a summary plus an edit menu. Edits go through the surgical `conf_*` editors (`conf_add_section`, `conf_set_section_models`, `conf_set_section_setting`, …) and touch only the targeted section, so comments and vertex settings survive.
+Edits to an existing config go through the surgical `conf_*` editors and touch only the targeted section, so comments and vertex settings survive.
 
 Model and project edits are **replace-style**: one multi-select over `current ∪ discovered` with current entries pre-marked, so the gesture is unmarking what to drop. `_setup_multiselect` distinguishes **cancel (2)** from **confirmed-empty (0)** — Esc keeps the current set, while confirming with only the sentinel marked unpins every model, which is otherwise unreachable without deleting the provider. Projects deliberately do *not* honour confirmed-empty: a vertex provider with no project cannot run, so clearing the list means removing vertex.
 
@@ -62,4 +60,4 @@ The wizard hides the internal `vertex-gemini` / `vertex-anthropic` split, routin
 
 The clipboard fallback in `_setup_prompt_api_key` fires **only** on an empty capture. A real capture must never consult the clipboard, or an unrelated clipboard value could be stored in place of the user's key (pinned by a test).
 
-Recommended ids are **data, not code**: `recommended-models.conf` (`family = model-id`, resolved via `GIT_WAX_PKG_DIR`) with `recommended_model()` mapping provider → family. Bumping one is a routine data change.
+Recommended ids are data: bump them in `recommended-models.conf`.

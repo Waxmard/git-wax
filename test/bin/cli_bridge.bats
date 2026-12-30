@@ -1,8 +1,5 @@
 #!/usr/bin/env bats
-# The parse/wrap/subject-limit and .git-wax-ignore/.git-wax-instructions rules
-# live only in Python; these assert the shell reaches them and hands back
-# the right bytes. Rule coverage itself is in test/python/ (test_commit_cli.py,
-# test_subject_limit.py, test_ignore.py, ...).
+# Smoke checks for the shell-to-Python bridge; rule coverage is in test/python/.
 load '../helpers/common'
 
 setup() {

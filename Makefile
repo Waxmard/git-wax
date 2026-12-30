@@ -35,8 +35,6 @@ lint:
 		fi; \
 	done
 
-# Fail if any hand-written source file exceeds the per-file line cap (default
-# 800; override with GIT_WAX_LINE_LIMIT). Keeps modules small enough to read.
 line-limit:
 	@bash scripts/check-line-limit.sh
 

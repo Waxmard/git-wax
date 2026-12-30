@@ -20,7 +20,7 @@ The Bash CLI reaches this package through `_commit_cli.py` (`build-prompt`, `for
 
 Runtime prompts live in `git_wax/prompts/*.txt` and are loaded in `_generate.py` from `_PROMPTS_DIR`. All are generated; edit `prompts/src/` (see the root guide).
 
-Every PR prompt receives `<diff>` plus the commits as a plain list in `<commit_log>`. The list supplies the reasons; commit messages and file stats alone cannot reveal incompatible interface changes. Breaking changes receive `(breaking)` beside the affected change and an automatic `!` on the selected title type. Incremental updates preserve breaking annotations for earlier work outside the supplied diff.
+Every PR prompt must include `<diff>`: commit messages and file stats alone cannot reveal incompatible interface changes.
 
 Shared wording lives once in `prompts/src/partials/`. Tune wording in `style.txt` first. Includes expand one level only, so a partial cannot include another. `pr-update.txt` renders twice through `{{ var:<name> }}`, so each `diff_scope` gets a prompt stating one unambiguous truth instead of a conditional. Never add a "do not edit" banner: the files go to the LLM verbatim, and the staleness gate catches hand edits.
 

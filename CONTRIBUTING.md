@@ -46,12 +46,8 @@ git-wax pr codex --fresh       # Bypass per-branch PR cache
 5. **Run the local gate**:
 
    ```bash
-   bash -n bin/git-wax lib/ai-common.sh   # shell syntax
-   shellcheck -x lib/*.sh && shellcheck -x bin/*   # shell lint
-   make test TESTS="test/bin/<file>.bats"           # BATS files covering your change; CI runs all
-   uv run pytest                                    # pytest
-   make py-lint && make py-type-check               # ruff + mypy
-   make prompts-check                               # generated prompts not stale
+   make lint py-lint py-type-check py-test prompts-check
+   make test TESTS="test/bin/<file>.bats"   # BATS files covering your change; CI runs all
    ```
 
    Most of this, except BATS and pytest, also runs automatically as a pre-commit hook via [lefthook](https://github.com/evilmartians/lefthook) (installed by `make install` / `make hooks`).
@@ -60,7 +56,7 @@ git-wax pr codex --fresh       # Bypass per-branch PR cache
 
 - **Conventional Commits are required** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `perf:`, `test:`, …). Releases are automated by release-please, which derives the version and changelog from commit types — a non-conforming message breaks the release.
 - Open PRs against `dev`, not `main`. Keep each PR focused; a green CI run is expected before review.
-- CI runs on every push and PR: BATS and the npm-pack smoke (`test.yml`), ShellCheck (`shellcheck.yml`), ruff + mypy + pytest + wheel smoke (`python.yml`), generated-prompt freshness (`prompts.yml`), the line cap (`line-limit.yml`), and a security scan (semgrep + trivy, `security.yml`).
+- CI (`.github/workflows/`) runs on pushes and PRs to `dev` and `main`.
 
 ## Releases
 

@@ -1,8 +1,7 @@
 #!/bin/bash
 # check-line-limit.sh - fail if any hand-written source file exceeds the limit.
 #
-# Keeps modules small enough to read in one sitting; the cap is what forced the
-# lib/ai-common.sh + lib/setup.sh + _git.py splits. Counted: hand-written shell
+# Keeps modules small enough to read in one sitting. Counted: hand-written shell
 # and Python source. Out of scope: generated docs, prompt .txt, vendored code,
 # and tests (fixtures legitimately run long).
 #
