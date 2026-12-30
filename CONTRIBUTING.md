@@ -22,6 +22,7 @@ make uninstall      # Remove symlinks
 make hooks          # Install git hooks via lefthook (also run by make install)
 make lint           # Run shellcheck on all scripts
 make test           # Run BATS unit tests (installs deps via npm ci if needed)
+make test TESTS="test/bin/pull_all.bats"   # Run only the named BATS files
 
 # Python package (uv-managed)
 make sync           # uv sync — install Python deps
@@ -42,18 +43,18 @@ git-wax pr codex --fresh       # Bypass per-branch PR cache
 2. **Write code that matches the surrounding style** — `#!/bin/bash`, POSIX-leaning Bash, two-space indent, `snake_case` functions, `UPPERCASE` constants, fail-fast (`die`, `set -o pipefail`). Python is ruff-formatted with strict mypy.
 3. **Add tests.** New shell helpers get a `.bats` file in `test/bin/` or `test/lib/`; new Python gets a `test_*.py` in `test/python/`. Functions that need a live provider or real LLM call are intentionally left uncovered — see [`test/AGENTS.md`](test/AGENTS.md#intentionally-not-covered).
 4. **Update docs if behavior changed** — `README.md` or `docs/configuration.md` for CLI behavior, `python/README.md` for the library, the relevant `AGENTS.md` for internals.
-5. **Run the full local gate** (mirrors CI):
+5. **Run the local gate**:
 
    ```bash
    bash -n bin/git-wax lib/ai-common.sh   # shell syntax
    shellcheck -x lib/*.sh && shellcheck -x bin/*   # shell lint
-   npm test                                         # BATS
+   make test TESTS="test/bin/<file>.bats"           # BATS files covering your change; CI runs all
    uv run pytest                                    # pytest
    make py-lint && make py-type-check               # ruff + mypy
    make prompts-check                               # generated prompts not stale
    ```
 
-   Most of this also runs automatically as a pre-commit hook via [lefthook](https://github.com/evilmartians/lefthook) (installed by `make install` / `make hooks`).
+   Most of this, except BATS, also runs automatically as a pre-commit hook via [lefthook](https://github.com/evilmartians/lefthook) (installed by `make install` / `make hooks`).
 
 ## Commits & pull requests
 

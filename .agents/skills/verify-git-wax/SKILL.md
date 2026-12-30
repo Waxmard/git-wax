@@ -7,7 +7,7 @@ description: 'Use once after the last edit of a task that changed a file in this
 
 ## When to run
 
-Once per task, after the last edit and after the task's checks pass (`make lint test py-lint py-type-check py-test`), when the task changed a file named in the Source map below. Never after each edit. Tasks that changed only other files (prompts, `scripts/`, `test/`, docs, CI) skip it, as do message-wording tweaks and single-line fixes.
+Once per task, after the last edit and after the task's checks pass (`make lint py-lint py-type-check py-test`, plus `make test TESTS="..."` for the BATS files covering the change), when the task changed a file named in the Source map below. Never after each edit. Tasks that changed only other files (prompts, `scripts/`, `test/`, docs, CI) skip it, as do message-wording tweaks and single-line fixes.
 
 Scope of that run:
 

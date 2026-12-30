@@ -1,14 +1,10 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-setup() {
-  load_bats_libs
+setup_file() {
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-  source "${REPO_ROOT}/lib/ai-common.sh"
-  source "${REPO_ROOT}/bin/git-wax"
-  WORK="$(mktemp -d)"
-  cd "$WORK"
+  cd "$BATS_FILE_TMPDIR"
   {
     git init -q --bare -b main origin.git
     git clone -q origin.git seed
@@ -37,7 +33,19 @@ setup() {
     git -C seed push -q origin HEAD:main
     git -C seed push -q origin --delete br-c-gone-merged br-d-gone-unmerged
     rm -rf seed
+    for r in a-local c-gone-merged d-gone-unmerged e-ahead f-merged h-empty; do
+      git -C "$r" remote set-url origin ../origin.git
+    done
   } >/dev/null 2>&1
+}
+
+setup() {
+  load_bats_libs
+  source "${REPO_ROOT}/lib/ai-common.sh"
+  source "${REPO_ROOT}/bin/git-wax"
+  WORK="$(mktemp -d)"
+  cp -R "${BATS_FILE_TMPDIR}/." "$WORK"
+  cd "$WORK"
 }
 
 teardown() {

@@ -4,10 +4,10 @@ Guidance for AI coding agents working under `test/`. The repo-wide guide is the 
 
 ## Suites
 
-- **BATS** — `test/bin/`, `test/lib/`, run via `make test` or `npm test` (`.github/workflows/test.yml`).
+- **BATS** — `test/bin/`, `test/lib/`; all of it via `make test`, chosen files via `make test TESTS="..."` (`.github/workflows/test.yml`).
 - **pytest** — `test/python/`, run via `make py-test` or `uv run pytest` (`.github/workflows/python.yml`).
 
-Shell helpers live across `lib/{auth,discovery,config,provider}.sh` but load through the `lib/ai-common.sh` umbrella — tests source only the umbrella. The wizard libs (`lib/setup.sh` / `lib/setup-edit.sh` / `lib/setup-auth.sh` / `lib/setup-vertex.sh` / `lib/setup-shadow.sh`) are exercised by sourcing `bin/git-wax`. Tests that touch provider APIs stub `curl` / `gcloud` / `security` / the provider CLIs on `PATH`; discovery tests run against seeded caches with the network blocked.
+Shell helpers live across `lib/{auth,discovery,config,provider}.sh` but load through the `lib/ai-common.sh` umbrella — tests source only the umbrella. The wizard libs (`lib/setup.sh` / `lib/setup-edit.sh` / `lib/setup-auth.sh` / `lib/setup-vertex.sh` / `lib/setup-shadow.sh`) are exercised by sourcing `bin/git-wax`. Tests that touch provider APIs stub `curl` / `gcloud` / `security` / the provider CLIs on `PATH`; discovery tests run against seeded caches with the network blocked. `test/helpers/common.bash` blocks the real provider CLIs, `curl`, `gcloud`, `npm` and keychain tools for every test; stub one only when the test needs specific output.
 
 ## Intentionally not covered
 

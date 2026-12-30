@@ -14,26 +14,20 @@ setup() {
 }
 
 @test "git-wax setup: routes to the wizard (not unknown command)" {
-  local repo xdg stub c
+  local repo xdg
   repo=$(make_test_repo)
   xdg=$(mktemp -d)
-  # Block the network/keychain and seed a model cache: the wizard's
-  # provider_ready probes and model discovery otherwise hit the real gcloud /
-  # curl on this machine — seconds of subprocess time, nondeterministic result.
-  stub=$(mktemp -d)
-  for c in curl security secret-tool pass kwallet-query gcloud npm; do
-    printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/${c}"
-  done
+  # Seed a model cache so the wizard has models to offer without live discovery.
   mkdir -p "${xdg}/git-wax/models-cache"
   printf 'claude-sonnet-4-6\n' >"${xdg}/git-wax/models-cache/claude-code.list"
   # Numbered fallback: pick provider 1 (claude-code, first in GIT_WAX_PROVIDERS),
   # default model. Isolated config + repo.
   # GIT_WAX_NO_SETUP_FAST forces the manual picker (the readiness fast path would
   # otherwise intercept whenever a real provider CLI is present on this machine).
-  run bash -c "export PATH=\"$stub:\$PATH\"; cd '$repo' && XDG_CONFIG_HOME='$xdg' GIT_WAX_NO_FZF=1 GIT_WAX_NO_SETUP_FAST=1 printf '1\n' | XDG_CONFIG_HOME='$xdg' GIT_WAX_NO_FZF=1 GIT_WAX_NO_SETUP_FAST=1 '$GIT_AI' setup"
+  run bash -c "cd '$repo' && XDG_CONFIG_HOME='$xdg' GIT_WAX_NO_FZF=1 GIT_WAX_NO_SETUP_FAST=1 printf '1\n' | XDG_CONFIG_HOME='$xdg' GIT_WAX_NO_FZF=1 GIT_WAX_NO_SETUP_FAST=1 '$GIT_AI' setup"
   local conf="$xdg/git-wax/options.conf"
   local written=""; [[ -f "$conf" ]] && written=$(cat "$conf")
-  rm -rf "$repo" "$xdg" "$stub"
+  rm -rf "$repo" "$xdg"
   assert_success
   assert_output --partial "git-wax setup"
   [[ "$written" == *"[claude-code]"* ]]

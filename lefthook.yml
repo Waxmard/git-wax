@@ -13,10 +13,6 @@ pre-commit:
       glob: "*.py"
       run: python3 scripts/check-comments.py {staged_files}
 
-    bats:
-      glob: "{bin/*,lib/*.sh,test/bin/**,test/lib/**,Makefile}"
-      run: unset $(git rev-parse --local-env-vars) && make test
-
     python:
       glob: "{python/**/*.py,test/python/*.py,test/python/**/*.py,pyproject.toml}"
       run: |

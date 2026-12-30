@@ -72,3 +72,21 @@ write_stub() {
   cat >"$1.body"
   ln -sf "$runner" "$1"
 }
+
+# block_real_tools
+# Put failing stand-ins for provider CLIs, network, npm and keychain tools
+# first on PATH, so a test that forgets a stub cannot reach the real one. Stubs
+# a test prepends itself still win.
+block_real_tools() {
+  local dir="${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/git-wax-blocked-tools"
+  if [[ ! -d "$dir" ]]; then
+    local tmp c
+    tmp="$(mktemp -d "${dir}.XXXXXX")"
+    for c in agy claude codex curl gcloud kwallet-query npm pass secret-tool security; do
+      printf 'exit 1\n' | write_stub "${tmp}/${c}"
+    done
+    mv "$tmp" "$dir" 2>/dev/null || true
+  fi
+  [[ ":$PATH:" == *":${dir}:"* ]] || export PATH="${dir}:${PATH}"
+}
+block_real_tools

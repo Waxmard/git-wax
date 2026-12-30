@@ -14,7 +14,8 @@ Python backs response formatting, model discovery, and every provider API call. 
 make install        # Symlink tools into ~/.local (edits are live)
 make hooks          # Install git hooks via lefthook (also run by make install)
 make lint           # shellcheck all scripts
-make test           # BATS unit tests
+make test           # BATS unit tests (all; CI runs this)
+make test TESTS="test/bin/pull_all.bats"  # only the files covering your change
 make line-limit     # Per-file line cap (override with GIT_WAX_LINE_LIMIT)
 make prompts-build  # Regenerate the runtime prompts; prompts-check is the CI gate
 
@@ -24,7 +25,7 @@ make sync py-lint py-format py-type-check py-test
 # Validation (matches CI)
 bash -n bin/git-wax lib/ai-common.sh
 shellcheck -x lib/*.sh && shellcheck -x bin/*
-npm test && uv run pytest
+uv run pytest
 
 # Smoke tests (need a real provider CLI or API key)
 git-wax commit gemini-api
@@ -65,7 +66,7 @@ Keep command logic in `bin/git-wax` and reusable helpers in `lib/`. `bin/git-wax
 
 ## Test coverage
 
-**BATS** (`test/bin/`, `test/lib/`) and **pytest** (`test/python/`) both run in CI on every push and PR. Add a `.bats` or `test_*.py` file alongside any new helper. A test that fails after your change is usually encoding a deliberate invariant — find the rationale in the relevant guide before editing the assertion.
+**BATS** (`test/bin/`, `test/lib/`) and **pytest** (`test/python/`) both run in CI on every push and PR. The commit hook does not run BATS. Locally, run only the `.bats` files covering your change with `make test TESTS="..."`; CI runs the full suite and must pass before merge. Add a `.bats` or `test_*.py` file alongside any new helper. A test that fails after your change is usually encoding a deliberate invariant — find the rationale in the relevant guide before editing the assertion.
 
 After the last edit of a task that changed a file in the Source map of `.agents/skills/verify-git-wax/SKILL.md`, follow that skill once.
 
@@ -74,5 +75,5 @@ After the last edit of a task that changed a file in the Source map of `.agents/
 - Conventional Commits required (`feat:`, `fix:`, `chore:`, …).
 - release-please automates releases (`release-please-config.json`) with two independently versioned packages. The CLI (`.`, version in `package.json`) gets every commit and tags `v*`, which publishes npm and the Homebrew tap (`Waxmard/homebrew-tap`, pushed with the `HOMEBREW_TAP_TOKEN` secret; if it is missing or expired the tap job fails after npm has already published). The library (`python`, version in `pyproject.toml`) tags `waxmard-git-ai-v*`, which publishes PyPI; it releases only when a commit of a visible changelog type touches `python/`, so a `pyproject.toml`-only change does not release it.
 - **`internal:`** is the type for work that must not reach the changelog — fixing a `feat:` that is still unreleased, where a "Bug Fixes" line describes a bug no user could hit. It is declared `hidden` in `changelog-sections`, and a hidden type cuts no release. Every visible type does: breaking is major, `feat` is minor, the rest (`fix`, `perf`, `refactor`, `ci`, …) are patch. Note release-please only runs on pushes to `main`, so on a squash merge it is the **PR title** that needs the prefix, not the commit.
-- lefthook (`lefthook.yml`) runs shell-lint, line-limit, BATS, python (ruff + `dmypy` + pytest, serialized to avoid autofix/read races), and prompts. `stage_fixed: true` re-stages ruff-formatted files. Install with `make hooks`.
+- lefthook (`lefthook.yml`) runs shell-lint, line-limit, python (ruff + `dmypy` + pytest, serialized to avoid autofix/read races), and prompts. `stage_fixed: true` re-stages ruff-formatted files. Install with `make hooks`.
 - Tool versions pinned via mise (`mise.toml`): node, uv, lefthook, shellcheck. Run `mise install` once after cloning.

@@ -2,16 +2,10 @@
 load '../helpers/common'
 
 # Immutable fixtures built once per file (exported so per-test setup() sees
-# them): command stubs that block the network/keychain, and a seeded model
-# cache covering EVERY provider list_options iterates — a provider with no
-# cache would take discover_models' fetch-fail cascade (a few hundred ms of
-# subprocess churn) on every single call.
+# them): a seeded model cache covering EVERY provider list_options iterates — a
+# provider with no cache would take discover_models' fetch-fail cascade (a few
+# hundred ms of subprocess churn) on every single call.
 setup_file() {
-  export STUB_DIR="$(mktemp -d)"
-  local c
-  for c in curl security secret-tool pass kwallet-query gcloud; do
-    printf '#!/bin/sh\nexit 1\n' | write_stub "${STUB_DIR}/${c}"
-  done
   export CACHE_TPL="$(mktemp -d)"
   printf 'claude-haiku-4-5-20251001\nclaude-sonnet-4-6\nclaude-opus-4-6\n' >"${CACHE_TPL}/claude-code.list"
   printf 'claude-haiku-4-5-20251001\nclaude-opus-4-6\n' >"${CACHE_TPL}/anthropic-api.list"
@@ -23,7 +17,7 @@ setup_file() {
 }
 
 teardown_file() {
-  rm -rf "$STUB_DIR" "$CACHE_TPL"
+  rm -rf "$CACHE_TPL"
 }
 
 setup() {
@@ -34,7 +28,6 @@ setup() {
   # Isolate from any real ~/.config/git-wax/options.conf; history/saved-message
   # writes land here, so each test gets its own copy of the seeded cache.
   export XDG_CONFIG_HOME="$(mktemp -d)"
-  export PATH="${STUB_DIR}:${PATH}"
   mkdir -p "${XDG_CONFIG_HOME}/git-wax"
   cp -R "$CACHE_TPL" "${XDG_CONFIG_HOME}/git-wax/models-cache"
 }
