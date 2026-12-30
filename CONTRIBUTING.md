@@ -54,7 +54,7 @@ git-wax pr codex --fresh       # Bypass per-branch PR cache
    make prompts-check                               # generated prompts not stale
    ```
 
-   Most of this, except BATS, also runs automatically as a pre-commit hook via [lefthook](https://github.com/evilmartians/lefthook) (installed by `make install` / `make hooks`).
+   Most of this, except BATS and pytest, also runs automatically as a pre-commit hook via [lefthook](https://github.com/evilmartians/lefthook) (installed by `make install` / `make hooks`).
 
 ## Commits & pull requests
 

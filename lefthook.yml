@@ -22,7 +22,6 @@ pre-commit:
         make py-format
         make py-lint
         uv run dmypy run -- python/git_wax test/python
-        make py-test
       stage_fixed: true
 
     prompts:
