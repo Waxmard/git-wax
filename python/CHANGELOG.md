@@ -1,5 +1,16 @@
 # Changelog
 
+## [9.0.0](https://github.com/Waxmard/git-wax/compare/git-wax-v8.2.0...git-wax-v9.0.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename the Python package to git-wax ([#206](https://github.com/Waxmard/git-wax/issues/206))
+
+### Features
+
+* rename the Python package to git-wax ([#206](https://github.com/Waxmard/git-wax/issues/206)) ([7676290](https://github.com/Waxmard/git-wax/commit/7676290ac574bfe0e8c81d5463b317414311ea0d))
+
 ## [8.2.0](https://github.com/Waxmard/git-wax/compare/waxmard-git-ai-v8.1.0...waxmard-git-ai-v8.2.0) (2026-12-29)
 
 
