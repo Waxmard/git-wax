@@ -69,6 +69,7 @@ def test_build_repo_commit_prompt_base_precedence(
     _git(repo, "add", "staged.py")
 
     monkeypatch.setenv("GIT_WAX_COMMIT_BASE", "HEAD~1")
+    monkeypatch.setenv("GIT_AI_COMMIT_BASE", "main")
     _, explicit = build_repo_commit_prompt(repo, base="main")
     _, environment = build_repo_commit_prompt(repo)
     monkeypatch.delenv("GIT_WAX_COMMIT_BASE")

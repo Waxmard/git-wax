@@ -22,7 +22,7 @@ make prompts-build  # Regenerate the runtime prompts; prompts-check is the CI ga
 # Python package (uv-managed)
 make sync py-lint py-format py-type-check py-test
 
-# Validation (matches CI)
+# Validation (CI also runs the full BATS suite)
 bash -n bin/git-wax lib/ai-common.sh
 shellcheck -x lib/*.sh && shellcheck -x bin/*
 uv run pytest
