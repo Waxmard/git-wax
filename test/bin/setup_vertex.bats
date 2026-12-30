@@ -19,15 +19,11 @@ teardown() {
 }
 
 @test "_setup_pick_projects: free-text fallback splits a comma list" {
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"  # no project list → free-text path
   run bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     printf "proj-a, proj-b\n" | GIT_WAX_NO_FZF=1 _setup_pick_projects
   '
-  rm -rf "$stub"
   assert_success
   assert_line "proj-a"
   assert_line "proj-b"
@@ -107,15 +103,11 @@ EOF
 }
 
 @test "_setup_detect_vertex_project: gcloud erroring yields empty" {
-  local stub
-  stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
-  run env PATH="${stub}:$PATH" bash -c '
+  run bash -c '
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_detect_vertex_project
   '
-  rm -rf "$stub"
   assert_success
   assert_output ""
 }
@@ -136,16 +128,12 @@ EOF
 
 @test "_setup_choose_vertex_projects: attaching a project keeps the one already configured" {
   printf '[vertex-gemini@old-proj]\ngemini-3.5-flash\n' >"$CONF"
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"  # free-text fallback path
   run bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }  # no network — seed already carries the pins to inherit
     printf "new-proj\n" | GIT_WAX_NO_FZF=1 _setup_choose_vertex_projects vertex "'"$CONF"'"
   '
-  rm -rf "$stub"
   assert_success
   assert_output --partial "Added vertex project(s): new-proj"
   run cat "$CONF"
@@ -252,17 +240,13 @@ EOF
 
 @test "_setup_vertex_assist: a typed project takes over the base-section pins" {
   printf '[vertex-gemini]\ngemini-x\n\n[vertex-anthropic]\nclaude-x\n' >"$CONF"
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   run env -u GOOGLE_VERTEX_PROJECT -u GOOGLE_CLOUD_PROJECT bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     _vertex_has_auth() { return 0; }
     _gcloud_active_project() { :; }
     printf "proj-x\n\n\n" | _setup_vertex_assist vertex "'"$CONF"'"
   '
-  rm -rf "$stub"
   assert_success
   run parse_user_options
   assert_line "vertex-gemini@proj-x:gemini-x"
@@ -304,18 +288,14 @@ claude-sonnet-5
 [vertex-gemini@old-proj]
 gemini-3.6-flash
 EOF
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   # "4" picks vertex, "new-proj" is the free-text project, the bare Enter accepts
   # the inherited pins the model editor opens pre-marked with.
   run bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }  # no network — seed already carries the pins to inherit
     printf "4\nnew-proj\n\n\n\n\n" | GIT_WAX_NO_FZF=1 _setup_action_add "'"$CONF"'"
   '
-  rm -rf "$stub"
   assert_success
   assert_output --partial "Added vertex project(s): new-proj"
   assert_output --partial "Starting from the models pinned on your other projects."

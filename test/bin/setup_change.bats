@@ -21,16 +21,12 @@ teardown() {
 # Numbered rows here are: 1) sentinel  2) a (current)  3) b (current)  4) custom.
 @test "_setup_change_vertex_projects: custom row replaces the current list" {
   printf '[vertex-gemini@a]\n\n[vertex-gemini@b]\n' >"$CONF"
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   run bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }  # no network — seed already carries the pins to inherit
     printf "4\nc\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
-  rm -rf "$stub"
   assert_success
   assert_output --partial "Set vertex projects: c"
   assert_output --partial "Dropped: a, b"
@@ -43,16 +39,12 @@ teardown() {
 # Numbered rows here are: 1) sentinel  2) b (current)  3) custom.
 @test "_setup_change_vertex_projects: a repeated id in the custom row yields one section" {
   printf '[vertex-gemini@b]\n' >"$CONF"
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   run bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }
     printf "2 3\na, a\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
-  rm -rf "$stub"
   assert_success
   run grep -cFx "[vertex-gemini@a]" "$CONF"
   assert_output 1
@@ -76,15 +68,11 @@ teardown() {
 
 @test "_setup_change_vertex_projects: cancelling keeps the current list" {
   printf '[vertex-gemini@a]\n\n[vertex-gemini@b]\n' >"$CONF"
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   run bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     printf "0\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
-  rm -rf "$stub"
   assert_success
   assert_output --partial "Vertex projects unchanged: a, b"
   run cat "$CONF"
@@ -95,15 +83,11 @@ teardown() {
 # than clearing it (unlike the model editor).
 @test "_setup_change_vertex_projects: selecting only the sentinel keeps the list" {
   printf '[vertex-gemini@a]\n\n[vertex-gemini@b]\n' >"$CONF"
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   run bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     printf "1\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
-  rm -rf "$stub"
   assert_success
   assert_output --partial "Vertex projects unchanged: a, b"
   run cat "$CONF"
@@ -113,16 +97,12 @@ teardown() {
 # Numbered rows here are: 1) sentinel  2) acme (current)  3) custom.
 @test "_setup_change_vertex_projects: picking the id an alias targets adds nothing" {
   printf '[vertex-anthropic@acme]\nproject = acme-prod\nclaude-x\n' >"$CONF"
-  local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   run bash -c '
-    export PATH="'"${stub}"':$PATH"
     source "'"${REPO_ROOT}"'/lib/ai-common.sh"
     source "'"${REPO_ROOT}"'/bin/git-wax"
     _setup_suggest_models() { :; }
     printf "2 3\nacme-prod\n" | GIT_WAX_NO_FZF=1 _setup_change_vertex_projects "'"$CONF"'"
   '
-  rm -rf "$stub"
   assert_success
   run cat "$CONF"
   assert_line "[vertex-anthropic@acme]"
@@ -251,7 +231,6 @@ _models_env() {
 @test "_setup_change_vertex_projects: the custom row accepts an unlistable project id" {
   printf '[vertex-gemini@a]\n\n[vertex-anthropic@a]\n' >"$CONF"
   local stub; stub="$(mktemp -d)"
-  printf '#!/bin/sh\nexit 1\n' | write_stub "${stub}/gcloud"
   # Only the project picker is answered; the model prompt that follows a newly
   # attached project is cancelled, which leaves its pins alone.
   write_stub "${stub}/fzf" <<SH
