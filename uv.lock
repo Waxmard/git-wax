@@ -93,7 +93,7 @@ wheels = [
 
 [[package]]
 name = "git-wax"
-version = "8.2.0"
+version = "9.0.0"
 source = { editable = "." }
 
 [package.dev-dependencies]
