@@ -1,13 +1,13 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-GIT_AI="${REPO_ROOT}/bin/git-wax"
+GIT_WAX="${REPO_ROOT}/bin/git-wax"
 
 setup() {
   load_bats_libs
   TEST_DIR="$(mktemp -d)"
   # Sourcing bin/git-wax defines its functions without running dispatch.
-  source "$GIT_AI"
+  source "$GIT_WAX"
 
   # Stub npm so the helper sees a controllable "global" install. The stub
   # echoes the dirs the function asks for and records `npm rm` invocations.

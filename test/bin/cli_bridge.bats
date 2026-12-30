@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# The parse/wrap/subject-limit and .git-ai-ignore/.git-ai-instructions rules
+# The parse/wrap/subject-limit and .git-wax-ignore/.git-wax-instructions rules
 # live only in Python; these assert the shell reaches them and hands back
 # the right bytes. Rule coverage itself is in test/python/ (test_commit_cli.py,
 # test_subject_limit.py, test_ignore.py, ...).
@@ -21,7 +21,7 @@ teardown() {
   printf 'ready\n' >"$repo/file.txt"
   git -C "$repo" add file.txt
 
-  run "${GIT_WAX_PYTHON:-python3}" "${REPO_ROOT}/python/git_ai/_commit_cli.py" \
+  run "${GIT_WAX_PYTHON:-python3}" "${REPO_ROOT}/python/git_wax/_commit_cli.py" \
     build-prompt --repo "$repo" --prompt-file "$PROMPT_FILE"
 
   assert_success

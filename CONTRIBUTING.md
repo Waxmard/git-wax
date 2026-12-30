@@ -28,7 +28,7 @@ make test TESTS="test/bin/pull_all.bats"   # Run only the named BATS files
 make sync           # uv sync — install Python deps
 make py-lint        # ruff check python/ + test/python
 make py-format      # ruff --fix + ruff format (python/ + test/python)
-make py-type-check  # mypy python/git_ai test/python
+make py-type-check  # mypy python/git_wax test/python
 make py-test        # uv run pytest
 
 # Smoke tests (require a real provider CLI or API key)
@@ -64,4 +64,4 @@ git-wax pr codex --fresh       # Bypass per-branch PR cache
 
 ## Releases
 
-Releases are fully automated — **you do not tag or publish manually.** Day-to-day work merges into `dev`. When `dev` is promoted to `main`, release-please (which targets `main`) opens a release PR derived from the conventional commits; merging that PR tags the version. A `v*` tag publishes npm (`@waxmard/git-wax`) and the Homebrew tap; a separate `waxmard-git-ai-v*` tag publishes PyPI (`waxmard-git-ai`) when `python/` changed.
+Releases are fully automated — **you do not tag or publish manually.** Day-to-day work merges into `dev`. When `dev` is promoted to `main`, release-please (which targets `main`) opens a release PR derived from the conventional commits; merging that PR tags the version. A `v*` tag publishes npm (`@waxmard/git-wax`) and the Homebrew tap; a separate `git-wax-v*` tag publishes PyPI (`git-wax`) when `python/` changed.

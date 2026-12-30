@@ -9,7 +9,7 @@ class GitWax < Formula
 
   def install
     libexec.install "bin", "lib"
-    (libexec/"python/git_ai").install Dir["python/git_ai/*.{py,txt,conf}"], "python/git_ai/prompts"
+    (libexec/"python/git_wax").install Dir["python/git_wax/*.{py,txt,conf}"], "python/git_wax/prompts"
     bin.install_symlink libexec/"bin/git-wax"
   end
 

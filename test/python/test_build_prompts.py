@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from git_ai import (
+from git_wax import (
     build_commit_prompt,
     build_mr_prompt,
     derive_diff_stat,
@@ -534,14 +534,14 @@ def test_parse_commit_response_preserves_mid_sentence_path_and_issue_refs() -> N
     raw = (
         "===COMMIT===\nfix: resolve path lookup\n\n"
         "Fixes #123 where\n"
-        "python/git_ai/_generate.py\n"
+        "python/git_wax/_generate.py\n"
         "dropped valid lines.\n\n"
         "```\n# comment inside code fence\n```"
     )
     assert parse_commit_response(raw) == (
         "fix: resolve path lookup\n\n"
         "Fixes #123 where\n"
-        "python/git_ai/_generate.py\n"
+        "python/git_wax/_generate.py\n"
         "dropped valid lines.\n\n"
         "```\n# comment inside code fence\n```"
     )

@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import cast
 
 import pytest
-from git_ai._pr_prompt_build import DIFF_SCOPES, DiffScope, build_mr_prompt_input
+from git_wax._pr_prompt_build import DIFF_SCOPES, DiffScope, build_mr_prompt_input
 
 _DIFF = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -0,0 +1 @@\n+x\n"
 

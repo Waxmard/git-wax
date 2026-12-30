@@ -134,7 +134,7 @@ def _is_interactive() -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = ArgumentParser(prog="git_ai._pr_render")
+    parser = ArgumentParser(prog="git_wax._pr_render")
     parser.add_argument("existing", help="Path to cached PR text")
     parser.add_argument("updated", help="Path to updated PR text")
     args = parser.parse_args(argv)

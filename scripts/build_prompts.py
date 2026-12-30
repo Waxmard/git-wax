@@ -23,7 +23,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC = REPO_ROOT / "prompts" / "src"
-OUT = REPO_ROOT / "python" / "git_ai" / "prompts"
+OUT = REPO_ROOT / "python" / "git_wax" / "prompts"
 
 TEMPLATES: dict[str, tuple[str, dict[str, str]]] = {
     "commit.txt": ("commit.txt", {}),

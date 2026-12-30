@@ -62,7 +62,7 @@ teardown() {
   git add huge.txt
   git commit -q -m "feat: add huge file"
 
-  GIT_AI_MAX_DIFF_BYTES=500 run cmd_pr codex gpt-5.4-mini --base main --fresh
+  GIT_WAX_MAX_DIFF_BYTES=500 run cmd_pr codex gpt-5.4-mini --base main --fresh
 
   assert_failure
   assert_output --partial "exceeds limit"

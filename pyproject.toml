@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "waxmard-git-ai"
+name = "git-wax"
 version = "8.2.0"
 description = "Provider-agnostic prompt/styling toolkit for LLM-powered git workflow tools (commit messages, MR descriptions)"
 readme = "python/README.md"
@@ -17,7 +17,7 @@ Homepage = "https://github.com/Waxmard/git-wax"
 where = ["python"]
 
 [tool.setuptools.package-data]
-"git_ai" = [
+"git_wax" = [
     "default-excludes.txt",
     "recommended-models.conf",
     "prompts/*.txt",

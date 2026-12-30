@@ -1,4 +1,4 @@
-from git_ai import SUBJECT_LIMIT, enforce_subject_limit
+from git_wax import SUBJECT_LIMIT, enforce_subject_limit
 
 
 def test_short_subject_passes_through() -> None:

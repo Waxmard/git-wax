@@ -6,7 +6,7 @@ pre-commit:
       run: make lint
 
     line-limit:
-      glob: "{bin/git-wax,lib/*.sh,python/git_ai/*.py,scripts/*.sh,scripts/*.py}"
+      glob: "{bin/git-wax,lib/*.sh,python/git_wax/*.py,scripts/*.sh,scripts/*.py}"
       run: bash scripts/check-line-limit.sh {staged_files}
 
     no-comments:
@@ -21,10 +21,10 @@ pre-commit:
         export UV_LOCKED=1
         make py-format
         make py-lint
-        uv run dmypy run -- python/git_ai test/python
+        uv run dmypy run -- python/git_wax test/python
         make py-test
       stage_fixed: true
 
     prompts:
-      glob: "{prompts/src/**,scripts/build_prompts.py,python/git_ai/prompts/*.txt}"
+      glob: "{prompts/src/**,scripts/build_prompts.py,python/git_wax/prompts/*.txt}"
       run: make prompts-check
