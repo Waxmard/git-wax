@@ -24,10 +24,10 @@
   "files": [
     "bin/",
     "lib/",
-    "python/git_ai/*.py",
-    "python/git_ai/default-excludes.txt",
-    "python/git_ai/recommended-models.conf",
-    "python/git_ai/prompts/",
+    "python/git_wax/*.py",
+    "python/git_wax/default-excludes.txt",
+    "python/git_wax/recommended-models.conf",
+    "python/git_wax/prompts/",
     "README.md",
     "CHANGELOG.md"
   ],

@@ -4,8 +4,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from git_ai import _commit_cli, build_repo_commit_prompt
-from git_ai._git import FILE_DIFF_LIMIT_BYTES
+from git_wax import _commit_cli, build_repo_commit_prompt
+from git_wax._git import FILE_DIFF_LIMIT_BYTES
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -33,8 +33,8 @@ def _commit(repo: Path, name: str, content: str, message: str) -> None:
 
 def _branch_repo(repo: Path) -> None:
     _init_repo(repo)
-    _write(repo, ".git-ai-instructions", "Use api scope.\n")
-    _git(repo, "add", ".git-ai-instructions")
+    _write(repo, ".git-wax-instructions", "Use api scope.\n")
+    _git(repo, "add", ".git-wax-instructions")
     _git(repo, "commit", "-m", "chore: initialize")
     _git(repo, "tag", "v1.0.0")
     _git(repo, "checkout", "-b", "feature")
@@ -68,15 +68,20 @@ def test_build_repo_commit_prompt_base_precedence(
     _write(repo, "staged.py", "ready\n")
     _git(repo, "add", "staged.py")
 
-    monkeypatch.setenv("GIT_AI_COMMIT_BASE", "HEAD~1")
+    monkeypatch.setenv("GIT_WAX_COMMIT_BASE", "HEAD~1")
+    monkeypatch.setenv("GIT_AI_COMMIT_BASE", "main")
     _, explicit = build_repo_commit_prompt(repo, base="main")
     _, environment = build_repo_commit_prompt(repo)
+    monkeypatch.delenv("GIT_WAX_COMMIT_BASE")
+    monkeypatch.setenv("GIT_AI_COMMIT_BASE", "HEAD~1")
+    _, old_environment = build_repo_commit_prompt(repo)
     monkeypatch.delenv("GIT_AI_COMMIT_BASE")
     _, automatic = build_repo_commit_prompt(repo)
 
     assert "feat: add branch work" in explicit
     assert "feat: add branch work" not in environment
     assert "fix: add second change" in environment
+    assert old_environment == environment
     assert "feat: add branch work" in automatic
 
 
@@ -114,7 +119,7 @@ def test_build_repo_commit_prompt_omits_failed_branch_context(
     def fail_base_resolution(*args: object, **kwargs: object) -> None:
         raise RuntimeError("broken")
 
-    monkeypatch.setattr("git_ai._generate.resolve_commit_base", fail_base_resolution)
+    monkeypatch.setattr("git_wax._generate.resolve_commit_base", fail_base_resolution)
 
     _, user = build_repo_commit_prompt(repo)
 

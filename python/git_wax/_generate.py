@@ -33,7 +33,9 @@ _DEFAULT_MAX_DIFF_BYTES = 900_000
 
 
 def _max_diff_bytes() -> int:
-    raw = os.environ.get("GIT_AI_MAX_DIFF_BYTES")
+    raw = os.environ.get("GIT_WAX_MAX_DIFF_BYTES") or os.environ.get(
+        "GIT_AI_MAX_DIFF_BYTES"
+    )
     if raw is None:
         return _DEFAULT_MAX_DIFF_BYTES
     try:
@@ -57,8 +59,8 @@ def _check_diff_size(diff: str) -> None:
     for path, ins, dels in top:
         lines.append(f"   {ins + dels:>6} lines  {path}")
     lines.append(
-        "Add patterns to .git-ai-ignore (repo root) to skip them, "
-        "unstage them, or raise GIT_AI_MAX_DIFF_BYTES."
+        "Add patterns to .git-wax-ignore (repo root) to skip them, "
+        "unstage them, or raise GIT_WAX_MAX_DIFF_BYTES."
     )
     raise RuntimeError("\n".join(lines))
 
@@ -109,7 +111,7 @@ def build_commit_prompt(
     The branch_* values describe the branch's overall purpose; the prompt uses
     them only to disambiguate the prefix when the staged diff alone is
     ambiguous. Empty branch tags are omitted. ``repo_guidance``
-    (``.git-ai-instructions``) becomes an authoritative ``<repo_guidance>``
+    (``.git-wax-instructions``) becomes an authoritative ``<repo_guidance>``
     block. Feed both returned strings to your LLM, then run the response
     through :func:`parse_commit_response`.
 
@@ -118,7 +120,7 @@ def build_commit_prompt(
 
     Raises:
         ValueError: if ``diff`` and ``diff_stat`` are empty.
-        RuntimeError: if the diff exceeds ``GIT_AI_MAX_DIFF_BYTES``.
+        RuntimeError: if the diff exceeds ``GIT_WAX_MAX_DIFF_BYTES``.
     """
     if diff_stat is None:
         diff_stat = derive_diff_stat(diff)
@@ -164,7 +166,10 @@ def build_repo_commit_prompt(
         branch = get_current_branch(repo_root)
         resolved_base = resolve_commit_base(
             repo_root,
-            override=base or os.environ.get("GIT_AI_COMMIT_BASE") or None,
+            override=base
+            or os.environ.get("GIT_WAX_COMMIT_BASE")
+            or os.environ.get("GIT_AI_COMMIT_BASE")
+            or None,
             git_dir=get_git_dir(repo_root),
             branch=branch,
         )
@@ -229,7 +234,7 @@ def build_mr_prompt(
     Raises:
         ValueError: if ``diff`` and ``diff_stat`` are empty, or ``diff_scope``
             is not a known scope.
-        RuntimeError: if the diff exceeds ``GIT_AI_MAX_DIFF_BYTES``.
+        RuntimeError: if the diff exceeds ``GIT_WAX_MAX_DIFF_BYTES``.
     """
     if diff_stat is None:
         diff_stat = derive_diff_stat(diff)

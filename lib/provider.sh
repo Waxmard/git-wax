@@ -75,7 +75,7 @@ resolve_model() {
 # Serialize the JSON request body into a temp file and print its path; the
 # caller owns the file. The payload rides stdin and reaches curl as
 # `--data-binary @path` because Linux caps a single argv *or* env string at
-# MAX_ARG_STRLEN (131072 bytes) — a diff well inside GIT_AI_MAX_DIFF_BYTES
+# MAX_ARG_STRLEN (131072 bytes) — a diff well inside GIT_WAX_MAX_DIFF_BYTES
 # fails execve through either. The prompt is a packaged file, so it stays in
 # env. Gemini's shape is shared by the AI Studio and Vertex endpoints, which
 # differ only in host and auth.

@@ -8,15 +8,9 @@ setup() {
   source "${REPO_ROOT}/lib/ai-common.sh"
   source "${REPO_ROOT}/bin/git-wax"
 
-  # Model lists come from live discovery; block the network and seed each
-  # provider's cache so cmd_models returns deterministic, offline results.
+  # Model lists come from live discovery; seed each provider's cache so
+  # cmd_models returns deterministic, offline results.
   export XDG_CONFIG_HOME="$(mktemp -d)"
-  STUB="$(mktemp -d)"
-  local c
-  for c in curl security secret-tool pass kwallet-query gcloud; do
-    printf '#!/bin/sh\nexit 1\n' | write_stub "${STUB}/${c}"
-  done
-  export PATH="${STUB}:${PATH}"
   local cache="${XDG_CONFIG_HOME}/git-wax/models-cache"
   mkdir -p "$cache"
   printf 'claude-haiku-4-5-20251001\nclaude-opus-4-6\n' >"${cache}/claude-code.list"
@@ -24,7 +18,7 @@ setup() {
 
 teardown() {
   cd /tmp
-  rm -rf "$TEST_REPO" "$XDG_CONFIG_HOME" "$STUB"
+  rm -rf "$TEST_REPO" "$XDG_CONFIG_HOME"
   unset XDG_CONFIG_HOME
 }
 

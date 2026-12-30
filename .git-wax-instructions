@@ -1,7 +1,7 @@
 User POV: two audiences. First, developers running git-wax from the CLI (git-wax commit / pr /
 setup). What they perceive as the product is the generated commit & PR text, the commands and
 flags, the setup wizard, and which providers/models work. Second, developers who install the
-waxmard-git-ai Python package and import git_ai directly, never touching the CLI: for them
+git-wax Python package and import git_wax directly, never touching the CLI: for them
 the product is the surface in __init__.py's __all__ — the signatures, what each argument
 means, and what the functions return. "User-facing" means a change to either of those.
 
@@ -9,13 +9,13 @@ This repo writes scopeless Conventional Commits — do not add a scope.
 
 Type rules from this POV:
 - A new command, flag, provider, or setup capability → feat
-- Editing a prompt (python/git_ai/prompts/*.txt) or a classification rule so the generated
+- Editing a prompt (python/git_wax/prompts/*.txt) or a classification rule so the generated
   commit/PR output changes → feat or fix. The prompts ARE product behavior, never docs/chore.
 - Changing what an exported function accepts, returns, or assumes about its inputs → feat or
   fix, never refactor — including when the diff only touches prompt prose or python/ internals
 - Restructuring lib/ or python/ internals with no change to the CLI, the generated output, or
-  the git_ai public API → refactor
-- Bumping a default in python/git_ai/recommended-models.conf to a newer model id → chore.
+  the git_wax public API → refactor
+- Bumping a default in python/git_wax/recommended-models.conf to a newer model id → chore.
   It is suggestion data, not a new provider or capability.
 - BATS or pytest changes only → test
 - shellcheck, lefthook, line-limit, release tooling, or CI workflows → ci or build

@@ -7,7 +7,7 @@ import typing
 from pathlib import Path
 
 import pytest
-from git_ai import (
+from git_wax import (
     DiffScope,
     RepoPrContext,
     get_git_dir,
@@ -20,7 +20,7 @@ from git_ai import (
     prune_pr_cache,
     save_cached_pr,
 )
-from git_ai._git_branch import branch_cache_dir
+from git_wax._git_branch import branch_cache_dir
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -156,7 +156,7 @@ def test_prepare_repo_pr_context_diff_stat_honors_user_ignore(
     tmp_path: Path,
 ) -> None:
     repo = _make_repo(tmp_path)
-    (repo / ".git-ai-ignore").write_text("generated.txt\n", encoding="utf-8")
+    (repo / ".git-wax-ignore").write_text("generated.txt\n", encoding="utf-8")
     _commit(repo, "package-lock.json", "lock_contents\n", "chore: lockfile")
     _commit(repo, "generated.txt", "noise\n", "chore: generated")
     _commit(repo, "app.py", "print('hi')\n", "feat: add app")

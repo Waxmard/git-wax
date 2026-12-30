@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from git_ai._pr_render import render_pr_diff, summarize_pr_changes
+from git_wax._pr_render import render_pr_diff, summarize_pr_changes
 
 
 def test_identical_input_returns_empty() -> None:

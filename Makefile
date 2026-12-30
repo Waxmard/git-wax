@@ -3,6 +3,9 @@ BATS := node_modules/.bin/bats
 UV ?= uv
 export UV_CACHE_DIR := .uv-cache
 
+# BATS files or directories to run: make test TESTS="test/bin/pull_all.bats"
+TESTS ?= test/
+
 # Parallel BATS jobs: default to the machine's core count (GNU parallel/rush required).
 BATS_JOBS ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
@@ -16,9 +19,9 @@ test: $(BATS)
 	@shim=$$(mktemp -d) && trap 'rm -rf "$$shim"' EXIT && \
 	real=$$(xcrun -f git 2>/dev/null) && ln -s "$$real" "$$shim/git" && PATH="$$shim:$$PATH"; \
 	if command -v parallel >/dev/null 2>&1 || command -v rush >/dev/null 2>&1; then \
-		$(BATS) --jobs $(BATS_JOBS) --no-parallelize-within-files --recursive test/; \
+		$(BATS) --jobs $(BATS_JOBS) --no-parallelize-within-files --recursive $(TESTS); \
 	else \
-		$(BATS) --recursive test/; \
+		$(BATS) --recursive $(TESTS); \
 	fi
 
 $(BATS):
@@ -32,8 +35,6 @@ lint:
 		fi; \
 	done
 
-# Fail if any hand-written source file exceeds the per-file line cap (default
-# 800; override with GIT_WAX_LINE_LIMIT). Keeps modules small enough to read.
 line-limit:
 	@bash scripts/check-line-limit.sh
 
@@ -89,7 +90,7 @@ py-lint:
 	$(UV) run ruff check python/ test/python
 
 py-type-check:
-	$(UV) run mypy python/git_ai test/python
+	$(UV) run mypy python/git_wax test/python
 
 py-test:
 	$(UV) run pytest

@@ -1,5 +1,5 @@
 import pytest
-from git_ai import strip_fences
+from git_wax import strip_fences
 
 
 def test_removes_plain_fence() -> None:

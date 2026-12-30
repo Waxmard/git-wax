@@ -142,7 +142,7 @@ def get_staged_diff(
 ) -> str:
     """Return staged diff. Raises RuntimeError if nothing is staged.
 
-    Omitting ``exclude_patterns`` auto-loads ``.git-ai-ignore`` plus the
+    Omitting ``exclude_patterns`` auto-loads ``.git-wax-ignore`` plus the
     lockfile defaults; pass ``[]`` to opt out of filtering.
     """
     pathspec = to_pathspec_args(_resolve_exclude_patterns(repo_path, exclude_patterns))
@@ -277,7 +277,7 @@ def get_diff_stat(
 ) -> str:
     """Return git diff --stat between base and HEAD.
 
-    Omitting ``exclude_patterns`` auto-loads ``.git-ai-ignore`` plus the
+    Omitting ``exclude_patterns`` auto-loads ``.git-wax-ignore`` plus the
     lockfile defaults; pass ``[]`` to opt out of filtering.
     """
     sep = "..." if three_dot else ".."
@@ -299,7 +299,7 @@ def get_diff(
 ) -> str:
     """Return git diff -U0 between base and HEAD.
 
-    Omitting ``exclude_patterns`` auto-loads ``.git-ai-ignore`` plus the
+    Omitting ``exclude_patterns`` auto-loads ``.git-wax-ignore`` plus the
     lockfile defaults; pass ``[]`` to opt out of filtering.
     """
     sep = "..." if three_dot else ".."
