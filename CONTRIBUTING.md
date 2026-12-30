@@ -22,12 +22,13 @@ make uninstall      # Remove symlinks
 make hooks          # Install git hooks via lefthook (also run by make install)
 make lint           # Run shellcheck on all scripts
 make test           # Run BATS unit tests (installs deps via npm ci if needed)
+make test TESTS="test/bin/pull_all.bats"   # Run only the named BATS files
 
 # Python package (uv-managed)
 make sync           # uv sync — install Python deps
 make py-lint        # ruff check python/ + test/python
 make py-format      # ruff --fix + ruff format (python/ + test/python)
-make py-type-check  # mypy python/git_ai test/python
+make py-type-check  # mypy python/git_wax test/python
 make py-test        # uv run pytest
 
 # Smoke tests (require a real provider CLI or API key)
@@ -42,25 +43,21 @@ git-wax pr codex --fresh       # Bypass per-branch PR cache
 2. **Write code that matches the surrounding style** — `#!/bin/bash`, POSIX-leaning Bash, two-space indent, `snake_case` functions, `UPPERCASE` constants, fail-fast (`die`, `set -o pipefail`). Python is ruff-formatted with strict mypy.
 3. **Add tests.** New shell helpers get a `.bats` file in `test/bin/` or `test/lib/`; new Python gets a `test_*.py` in `test/python/`. Functions that need a live provider or real LLM call are intentionally left uncovered — see [`test/AGENTS.md`](test/AGENTS.md#intentionally-not-covered).
 4. **Update docs if behavior changed** — `README.md` or `docs/configuration.md` for CLI behavior, `python/README.md` for the library, the relevant `AGENTS.md` for internals.
-5. **Run the full local gate** (mirrors CI):
+5. **Run the local gate**:
 
    ```bash
-   bash -n bin/git-wax lib/ai-common.sh   # shell syntax
-   shellcheck -x lib/*.sh && shellcheck -x bin/*   # shell lint
-   npm test                                         # BATS
-   uv run pytest                                    # pytest
-   make py-lint && make py-type-check               # ruff + mypy
-   make prompts-check                               # generated prompts not stale
+   make lint py-lint py-type-check py-test prompts-check
+   make test TESTS="test/bin/<file>.bats"   # BATS files covering your change; CI runs all
    ```
 
-   Most of this also runs automatically as a pre-commit hook via [lefthook](https://github.com/evilmartians/lefthook) (installed by `make install` / `make hooks`).
+   Most of this, except BATS and pytest, also runs automatically as a pre-commit hook via [lefthook](https://github.com/evilmartians/lefthook) (installed by `make install` / `make hooks`).
 
 ## Commits & pull requests
 
 - **Conventional Commits are required** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `perf:`, `test:`, …). Releases are automated by release-please, which derives the version and changelog from commit types — a non-conforming message breaks the release.
 - Open PRs against `dev`, not `main`. Keep each PR focused; a green CI run is expected before review.
-- CI runs on every push and PR: BATS and the npm-pack smoke (`test.yml`), ShellCheck (`shellcheck.yml`), ruff + mypy + pytest + wheel smoke (`python.yml`), generated-prompt freshness (`prompts.yml`), the line cap (`line-limit.yml`), and a security scan (semgrep + trivy, `security.yml`).
+- CI (`.github/workflows/`) runs on pushes and PRs to `dev` and `main`.
 
 ## Releases
 
-Releases are fully automated — **you do not tag or publish manually.** Day-to-day work merges into `dev`. When `dev` is promoted to `main`, release-please (which targets `main`) opens a release PR derived from the conventional commits; merging that PR tags the version. A `v*` tag publishes npm (`@waxmard/git-wax`) and the Homebrew tap; a separate `waxmard-git-ai-v*` tag publishes PyPI (`waxmard-git-ai`) when `python/` changed.
+Releases are fully automated — **you do not tag or publish manually.** Day-to-day work merges into `dev`. When `dev` is promoted to `main`, release-please (which targets `main`) opens a release PR derived from the conventional commits; merging that PR tags the version. A `v*` tag publishes npm (`@waxmard/git-wax`) and the Homebrew tap; a separate `git-wax-v*` tag publishes PyPI (`git-wax`) when `python/` changed.

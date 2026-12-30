@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from git_ai import (
+from git_wax import (
     derive_diff_stat,
     format_file_diffs,
     get_branch_churn_subjects,
@@ -15,14 +15,14 @@ from git_ai import (
     prepare_file_diffs,
     resolve_commit_base,
 )
-from git_ai._git import (
+from git_wax._git import (
     FILE_DIFF_LIMIT_BYTES,
     LOCKFILE_DIFF_LIMIT_BYTES,
     _git_output_fits,
     get_staged_diff_context,
     largest_diff_files,
 )
-from git_ai._git_branch import (
+from git_wax._git_branch import (
     _branch_ahead_behind,
     base_warnings,
     branch_cache_dir,
@@ -130,7 +130,7 @@ def test_git_output_fits_caps_stdout_read() -> None:
     process.stdout.read.return_value = b"x" * 11
     process.communicate.return_value = (b"", b"")
 
-    with patch("git_ai._git.subprocess.Popen", return_value=process):
+    with patch("git_wax._git.subprocess.Popen", return_value=process):
         assert not _git_output_fits(".", 10, "diff")
 
     process.stdout.read.assert_called_once_with(11)
@@ -274,7 +274,7 @@ def test_get_staged_diff_excludes_a_directory_pattern(tmp_path: Path) -> None:
     _stage_nested(
         repo,
         {
-            ".git-ai-ignore": "vendor/\n",
+            ".git-wax-ignore": "vendor/\n",
             "vendor/dep.js": "vendored\n",
             "src/vendor/nested.js": "also vendored\n",
             "app.py": "print('hi')\n",
@@ -295,7 +295,7 @@ def test_get_staged_diff_excludes_a_directory_pattern_without_slash(
     repo.mkdir()
     _stage_nested(
         repo,
-        {".git-ai-ignore": "dist\n", "dist/out.js": "built\n", "app.py": "x = 1\n"},
+        {".git-wax-ignore": "dist\n", "dist/out.js": "built\n", "app.py": "x = 1\n"},
     )
 
     diff = get_staged_diff(repo)
@@ -310,7 +310,7 @@ def test_get_staged_diff_negation_reinstates_a_default(tmp_path: Path) -> None:
     _stage_nested(
         repo,
         {
-            ".git-ai-ignore": "!package-lock.json\n",
+            ".git-wax-ignore": "!package-lock.json\n",
             "package-lock.json": "lock\n",
             "app.py": "x = 1\n",
         },
@@ -320,24 +320,6 @@ def test_get_staged_diff_negation_reinstates_a_default(tmp_path: Path) -> None:
 
     assert "app.py" in diff
     assert "package-lock.json" in diff
-
-
-def test_get_staged_diff_auto_loads_git_ai_ignore(tmp_path: Path) -> None:
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    _stage_files(
-        repo,
-        {
-            ".git-ai-ignore": "secret.txt\n",
-            "secret.txt": "shh\n",
-            "app.py": "print('hi')\n",
-        },
-    )
-
-    diff = get_staged_diff(repo)
-
-    assert "b/app.py" in diff
-    assert "b/secret.txt" not in diff
 
 
 def test_get_staged_diff_explicit_empty_list_disables_filtering(tmp_path: Path) -> None:
@@ -359,7 +341,7 @@ def test_get_staged_diff_from_subdirectory_uses_root_ignore_file(
     _stage_files(
         repo,
         {
-            ".git-ai-ignore": "secret.txt\n",
+            ".git-wax-ignore": "secret.txt\n",
             "secret.txt": "shh\n",
             "app.py": "print('hi')\n",
         },

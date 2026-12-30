@@ -1,4 +1,4 @@
-from git_ai import BODY_WRAP_WIDTH, wrap_commit_body
+from git_wax import BODY_WRAP_WIDTH, wrap_commit_body
 
 LONG = (
     "Replaces the flat group-bullets-by-conventional-commit-type PR body format "

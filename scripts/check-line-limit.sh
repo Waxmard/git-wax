@@ -1,8 +1,7 @@
 #!/bin/bash
 # check-line-limit.sh - fail if any hand-written source file exceeds the limit.
 #
-# Keeps modules small enough to read in one sitting; the cap is what forced the
-# lib/ai-common.sh + lib/setup.sh + _git.py splits. Counted: hand-written shell
+# Keeps modules small enough to read in one sitting. Counted: hand-written shell
 # and Python source. Out of scope: generated docs, prompt .txt, vendored code,
 # and tests (fixtures legitimately run long).
 #
@@ -20,7 +19,7 @@ is_source() {
   case "$1" in
     bin/git-wax) return 0 ;;
     lib/*.sh) return 0 ;;
-    python/git_ai/*.py) return 0 ;;
+    python/git_wax/*.py) return 0 ;;
     scripts/*.sh | scripts/*.py) return 0 ;;
     *) return 1 ;;
   esac
@@ -29,7 +28,7 @@ is_source() {
 # The full governed set, for the no-argument (CI) scan.
 collect_default() {
   shopt -s nullglob
-  printf '%s\n' bin/git-wax lib/*.sh python/git_ai/*.py scripts/*.sh scripts/*.py
+  printf '%s\n' bin/git-wax lib/*.sh python/git_wax/*.py scripts/*.sh scripts/*.py
 }
 
 files=()

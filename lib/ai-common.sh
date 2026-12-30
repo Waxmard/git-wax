@@ -19,7 +19,7 @@ _source_dir _AI_COMMON_DIR
 
 # Directory holding the bundled Python package (prompts, CLIs, data files).
 # Defaults to the sibling of lib/; override via env for tests.
-GIT_WAX_PKG_DIR="${GIT_WAX_PKG_DIR:-${_AI_COMMON_DIR}/../python/git_ai}"
+GIT_WAX_PKG_DIR="${GIT_WAX_PKG_DIR:-${_AI_COMMON_DIR}/../python/git_wax}"
 [[ -d "$GIT_WAX_PKG_DIR" ]] || die "GIT_WAX_PKG_DIR not found: $GIT_WAX_PKG_DIR"
 
 # python3 backs response formatting and every provider API call, so name a

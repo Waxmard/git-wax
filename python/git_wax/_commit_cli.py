@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    __package__ = "git_ai"
+    __package__ = "git_wax"
 
 from ._generate import (
     SUBJECT_LIMIT,

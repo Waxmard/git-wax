@@ -2,7 +2,7 @@
 
 Guidance for AI coding agents working under `lib/`. The repo-wide guide is the root `AGENTS.md`.
 
-Files load through the `lib/ai-common.sh` umbrella (core helpers + `auth`/`discovery`/`config`/`provider`); `lib/setup.sh` is a second umbrella over `setup-edit`/`setup-auth`/`setup-vertex`/`setup-shadow`. Both splits exist to stay under the 800-line cap without changing what a caller sources. `make install` symlinks every `lib/*.sh`.
+The umbrella layout is in the root guide. `make install` symlinks every `lib/*.sh`.
 
 ## `run_provider()` (`provider.sh`)
 
@@ -14,7 +14,7 @@ A provider token may be profile-qualified (`base@profile`): dispatch on the base
 
 Per-provider notes worth knowing before editing:
 
-- **Every `curl` path** stages its JSON with `_stage_request_body` and posts it with `--data-binary @path`. Never put the payload or body in an argv or env string: Linux caps a single one at 131072 bytes, so a diff well inside `GIT_AI_MAX_DIFF_BYTES` fails `execve`.
+- **Every `curl` path** stages its JSON with `_stage_request_body` and posts it with `--data-binary @path`. Never put the payload or body in an argv or env string: Linux caps a single one at 131072 bytes, so a diff well inside `GIT_WAX_MAX_DIFF_BYTES` fails `execve`.
 - **`gemini-api`** posts directly to `generativelanguage.googleapis.com` with an API key. Do not route it through a CLI. The key is a URL parameter, so the whole URL goes in a curl config file to keep it out of `ps`. `_post_json` calls curl without `-f` for every provider: a rejected key or bad model id returns a 4xx whose body explains why, and `_api_error_message` surfaces it.
 - **`antigravity`** drives the `agy` CLI on a cached Google-account OAuth login — there is no key to probe, so `provider_ready` can only check for the binary. Prompt and input are piped on `stdin` with `-p` omitted (`agy` reads `stdin` and enters print mode only when `-p` is absent; passing `-p` causes `agy` to ignore `stdin`, and `-p @path` is sent literally to the model rather than expanded client-side). `--disable-slash-commands` stops a diff line opening with `/` being read as a slash command. There is deliberately no `--mode plan`: agy ignores it alongside `--disable-slash-commands`, and a one-shot generation has nothing to plan. Its model ids pin reasoning effort (`gemini-3.7-flash-medium`), so `antigravity` is its own family in `recommended-models.conf`. With our flags it can still read absolute paths (probed 2026-09-29, agy 1.2.13: it returned the first line of `/etc/hosts`) and agy has no flag to turn tools off, so a prompt-injected payload can pull local files into the output and send them to Google; the empty cwd only removes the repo.
 - **`claude-code`** passes `--max-turns 3`; a cap of 1 aborts a reasoning model with "Reached max turns" before any text is emitted. The prompt replaces the stock one via `--system-prompt`. `CLAUDE_CODE_SAFE_MODE=1` (env, so older CLIs ignore it) stops hooks and plugins injecting text, yet `~/.claude/settings.json` privacy env still loads; `--setting-sources` would drop it.
@@ -34,13 +34,11 @@ Vertex models are pinned **per project** in `[vertex-<family>@<project>]` sectio
 
 ## Setup wizard (`setup*.sh`)
 
-`cmd_setup` in `bin/git-wax` is a thin dispatcher; everything else is `_setup_*` here. The flow branches on whether `options.conf` already exists.
-
-**No config → `_setup_fresh`**: `_setup_fast_path` when any provider is ready (it must ask nothing), else `_setup_manual`.
+The fast path must ask nothing.
 
 Backing out of the provider pick returns cleanly with nothing written rather than dying — the wizard also auto-launches from `cmd_commit`/`cmd_pr` via `maybe_first_run_setup`, where dying would fail that commit. Auto-launch is gated off by `CI`, `GIT_WAX_NO_SETUP`, and a non-tty stdin/stdout, and only ever reaches the fresh flow.
 
-**Config exists → `_setup_edit_existing`** prints a summary plus an edit menu. Edits go through the surgical `conf_*` editors (`conf_add_section`, `conf_set_section_models`, `conf_set_section_setting`, …) and touch only the targeted section, so comments and vertex settings survive.
+Edits to an existing config go through the surgical `conf_*` editors and touch only the targeted section, so comments and vertex settings survive.
 
 Model and project edits are **replace-style**: one multi-select over `current ∪ discovered` with current entries pre-marked, so the gesture is unmarking what to drop. `_setup_multiselect` distinguishes **cancel (2)** from **confirmed-empty (0)** — Esc keeps the current set, while confirming with only the sentinel marked unpins every model, which is otherwise unreachable without deleting the provider. Projects deliberately do *not* honour confirmed-empty: a vertex provider with no project cannot run, so clearing the list means removing vertex.
 
@@ -62,4 +60,4 @@ The wizard hides the internal `vertex-gemini` / `vertex-anthropic` split, routin
 
 The clipboard fallback in `_setup_prompt_api_key` fires **only** on an empty capture. A real capture must never consult the clipboard, or an unrelated clipboard value could be stored in place of the user's key (pinned by a test).
 
-Recommended ids are **data, not code**: `recommended-models.conf` (`family = model-id`, resolved via `GIT_WAX_PKG_DIR`) with `recommended_model()` mapping provider → family. Bumping one is a routine data change.
+Recommended ids are data: bump them in `recommended-models.conf`.

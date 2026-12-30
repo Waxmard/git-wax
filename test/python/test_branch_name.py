@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import pytest
-from git_ai import (
+from git_wax import (
     MrResponse,
     parse_mr_response,
     parse_mr_response_with_branch,
 )
-from git_ai._branch_name import (
+from git_wax._branch_name import (
     BRANCH_NAME_LIMIT,
     derive_branch_name,
     sanitize_branch_name,

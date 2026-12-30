@@ -9,7 +9,7 @@ from typing import cast
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    __package__ = "git_ai"
+    __package__ = "git_wax"
 
 from ._generate import (
     build_mr_prompt,
@@ -94,7 +94,7 @@ def _cmd_format(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="git_ai._pr_repo_cli")
+    parser = argparse.ArgumentParser(prog="git_wax._pr_repo_cli")
     sub = parser.add_subparsers(dest="command", required=True)
 
     prepare = sub.add_parser("prepare")

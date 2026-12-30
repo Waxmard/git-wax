@@ -1,13 +1,13 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-GIT_AI="${REPO_ROOT}/bin/git-wax"
+GIT_WAX="${REPO_ROOT}/bin/git-wax"
 
 setup() {
   load_bats_libs
   TEST_DIR="$(mktemp -d)"
   # Sourcing bin/git-wax defines its functions without running dispatch.
-  source "$GIT_AI"
+  source "$GIT_WAX"
 
   # Stub npm so the helper sees a controllable "global" install. The stub
   # echoes the dirs the function asks for and records `npm rm` invocations.
@@ -30,14 +30,12 @@ teardown() {
 }
 
 @test "_setup_check_shadow: no-ops silently when npm is absent" {
-  # A PATH with no npm at all → command -v npm fails → early return, no output.
   PATH="$TEST_DIR/empty" run _setup_check_shadow
   assert_success
   assert_output ""
 }
 
 @test "_setup_check_shadow: no-ops when the npm package is not installed" {
-  # groot has no @waxmard/git-wax dir → nothing to offer.
   PATH="$TEST_DIR/bin:$PATH" run _setup_check_shadow
   assert_success
   assert_output ""

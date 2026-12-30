@@ -18,9 +18,9 @@ The Bash CLI reaches this package through `_commit_cli.py` (`build-prompt`, `for
 
 ## Prompts and response parsing
 
-Runtime prompts live in `git_ai/prompts/*.txt` and are loaded in `_generate.py` from `_PROMPTS_DIR`. All are generated; edit `prompts/src/` (see the root guide).
+Runtime prompts live in `git_wax/prompts/*.txt` and are loaded in `_generate.py` from `_PROMPTS_DIR`. All are generated; edit `prompts/src/` (see the root guide).
 
-Every PR prompt receives `<diff>` plus the commits as a plain list in `<commit_log>`. The list supplies the reasons; commit messages and file stats alone cannot reveal incompatible interface changes. Breaking changes receive `(breaking)` beside the affected change and an automatic `!` on the selected title type. Incremental updates preserve breaking annotations for earlier work outside the supplied diff.
+Every PR prompt must include `<diff>`: commit messages and file stats alone cannot reveal incompatible interface changes.
 
 Shared wording lives once in `prompts/src/partials/`. Tune wording in `style.txt` first. Includes expand one level only, so a partial cannot include another. `pr-update.txt` renders twice through `{{ var:<name> }}`, so each `diff_scope` gets a prompt stating one unambiguous truth instead of a conditional. Never add a "do not edit" banner: the files go to the LLM verbatim, and the staleness gate catches hand edits.
 
@@ -41,9 +41,9 @@ A prompt alone cannot guarantee either rule, so both are enforced in `_generate.
 
 ## Repo-local inputs
 
-**`_ignore.py`** reads `.git-ai-ignore`. Patterns are **git pathspec globs, not gitignore syntax**. `to_pathspec_args` emits two specs per pattern, `**/<p>` and `**/<p>/**`: under `glob` magic a bare `**/vendor` matches only a *file* named `vendor`, so `vendor/` would silently exclude nothing. `matches_any_pattern` applies the same patterns to paths passed as data, without git, so it must keep matching what git matches; check a change against `git ls-files ':(top,glob)**/<p>'`.
+**`_ignore.py`** reads `.git-wax-ignore`. Patterns are **git pathspec globs, not gitignore syntax**. `to_pathspec_args` emits two specs per pattern, `**/<p>` and `**/<p>/**`: under `glob` magic a bare `**/vendor` matches only a *file* named `vendor`, so `vendor/` would silently exclude nothing. `matches_any_pattern` applies the same patterns to paths passed as data, without git, so it must keep matching what git matches; check a change against `git ls-files ':(top,glob)**/<p>'`.
 
-A post-exclude size guard (`GIT_AI_MAX_DIFF_BYTES`, default `900000`) hard-fails with a "Largest changed files" hint when input would exceed a provider's input cap (Codex's is 1 MiB).
+A post-exclude size guard (`GIT_WAX_MAX_DIFF_BYTES`, default `900000`) hard-fails with a "Largest changed files" hint when input would exceed a provider's input cap (Codex's is 1 MiB).
 
 ## Branch-aware commit prefixes
 

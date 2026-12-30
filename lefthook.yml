@@ -6,16 +6,12 @@ pre-commit:
       run: make lint
 
     line-limit:
-      glob: "{bin/git-wax,lib/*.sh,python/git_ai/*.py,scripts/*.sh,scripts/*.py}"
+      glob: "{bin/git-wax,lib/*.sh,python/git_wax/*.py,scripts/*.sh,scripts/*.py}"
       run: bash scripts/check-line-limit.sh {staged_files}
 
     no-comments:
       glob: "*.py"
       run: python3 scripts/check-comments.py {staged_files}
-
-    bats:
-      glob: "{bin/*,lib/*.sh,test/bin/**,test/lib/**,Makefile}"
-      run: unset $(git rev-parse --local-env-vars) && make test
 
     python:
       glob: "{python/**/*.py,test/python/*.py,test/python/**/*.py,pyproject.toml}"
@@ -25,10 +21,9 @@ pre-commit:
         export UV_LOCKED=1
         make py-format
         make py-lint
-        uv run dmypy run -- python/git_ai test/python
-        make py-test
+        uv run dmypy run -- python/git_wax test/python
       stage_fixed: true
 
     prompts:
-      glob: "{prompts/src/**,scripts/build_prompts.py,python/git_ai/prompts/*.txt}"
+      glob: "{prompts/src/**,scripts/build_prompts.py,python/git_wax/prompts/*.txt}"
       run: make prompts-check

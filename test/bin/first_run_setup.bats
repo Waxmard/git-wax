@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 load '../helpers/common'
 
-GIT_AI="${REPO_ROOT}/bin/git-wax"
+GIT_WAX="${REPO_ROOT}/bin/git-wax"
 
 setup() {
   load_bats_libs
@@ -9,7 +9,7 @@ setup() {
   export XDG_CONFIG_HOME="$TEST_DIR"
   # Sourcing bin/git-wax defines its functions without running dispatch
   # (guarded by BASH_SOURCE == $0).
-  source "$GIT_AI"
+  source "$GIT_WAX"
 }
 
 teardown() {
@@ -36,7 +36,7 @@ teardown() {
   repo=$(make_test_repo)
   # No config, no saved provider, no tty → must fall through to the normal
   # 'no saved auth method' error, NOT block on the interactive wizard.
-  run bash -c "cd '$repo' && XDG_CONFIG_HOME='$XDG_CONFIG_HOME' '$GIT_AI' commit </dev/null"
+  run bash -c "cd '$repo' && XDG_CONFIG_HOME='$XDG_CONFIG_HOME' '$GIT_WAX' commit </dev/null"
   rm -rf "$repo"
   assert_failure
   assert_output --partial "no saved auth method"

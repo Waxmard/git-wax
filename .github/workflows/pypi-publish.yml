@@ -2,7 +2,7 @@ name: Publish to PyPI
 
 on:
   push:
-    tags: ["waxmard-git-ai-v*"]
+    tags: ["git-wax-v*"]
 
 permissions:
   contents: read

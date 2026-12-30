@@ -23,12 +23,12 @@
     },
     "python": {
       "release-type": "simple",
-      "package-name": "waxmard-git-ai",
-      "component": "waxmard-git-ai",
+      "package-name": "git-wax",
+      "component": "git-wax",
       "include-component-in-tag": true,
       "extra-files": [
         { "type": "toml", "path": "/pyproject.toml", "jsonpath": "$.project.version" },
-        { "type": "toml", "path": "/uv.lock", "jsonpath": "$.package[?(@.name.value=='waxmard-git-ai')].version" }
+        { "type": "toml", "path": "/uv.lock", "jsonpath": "$.package[?(@.name.value=='git-wax')].version" }
       ]
     }
   }

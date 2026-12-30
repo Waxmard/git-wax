@@ -269,8 +269,8 @@ def resolve_commit_base(
 
     Local-only cascade, first hit wins:
 
-    1. ``override`` (e.g. ``--base`` / ``GIT_AI_COMMIT_BASE``)
-    2. the base the user last drafted a PR against (git-ai PR cache), probed
+    1. ``override`` (e.g. ``--base`` / ``GIT_WAX_COMMIT_BASE``)
+    2. the base the user last drafted a PR against (git-wax PR cache), probed
        across the conventional base names
     3. the nearest fork-parent among all local/origin branches — handles
        ``main``/``master``/``dev`` plus ``release/*``, ``staging``, and stacked

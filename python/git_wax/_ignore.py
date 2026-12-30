@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 DEFAULT_EXCLUDES_FILE = "default-excludes.txt"
-IGNORE_FILENAME = ".git-ai-ignore"
+IGNORE_FILENAMES = (".git-wax-ignore", ".git-ai-ignore")
 
 _POSIX_CLASS_RE = re.compile(r"\[:([a-z]+):\]")
 _POSIX_CLASSES = {
@@ -67,8 +67,9 @@ def resolve_ignore_patterns(
 def load_ignore_patterns(
     repo_path: str | Path, *, include_defaults: bool = True
 ) -> list[str]:
-    ignore_path = Path(repo_path) / IGNORE_FILENAME
-    text = ignore_path.read_text(encoding="utf-8") if ignore_path.is_file() else None
+    paths = (Path(repo_path) / name for name in IGNORE_FILENAMES)
+    ignore_path = next((path for path in paths if path.is_file()), None)
+    text = ignore_path.read_text(encoding="utf-8") if ignore_path else None
     return resolve_ignore_patterns(text, include_defaults=include_defaults)
 
 

@@ -4,7 +4,7 @@ import io
 from pathlib import Path
 
 import pytest
-from git_ai import _commit_cli, _pr_repo_cli
+from git_wax import _commit_cli, _pr_repo_cli
 
 
 def _run_format(

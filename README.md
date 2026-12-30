@@ -10,7 +10,7 @@ npm install -g @waxmard/git-wax
 # or: mise use -g npm:@waxmard/git-wax
 ```
 
-`pip install waxmard-git-ai` installs only the [Python library](https://github.com/Waxmard/git-wax/blob/main/python/README.md), not the command. To work on git-wax itself, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+`pip install git-wax` installs only the [Python library](https://github.com/Waxmard/git-wax/blob/main/python/README.md), not the command. To work on git-wax itself, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Quickstart
 
@@ -122,9 +122,9 @@ git-wax models <auth-method> [commit|pr]
 
 `commit` and `pr` accept a `provider:model` value directly. Set `GIT_WAX_NO_FZF=1` to turn the picker off.
 
-## Skip noisy files (`.git-ai-ignore`)
+## Skip noisy files (`.git-wax-ignore`)
 
-Add a `.git-ai-ignore` file at the repo root to keep files out of the prompt:
+Add a `.git-wax-ignore` file at the repo root to keep files out of the prompt:
 
 ```
 build/dist.js
@@ -139,13 +139,13 @@ Patterns are git pathspec globs, **not `.gitignore` syntax**. Each one matches a
 
 Some large diffs are cut down for you:
 
-- Lockfiles over 25 KB in total are sent as a diff stat only ([built-in list](https://github.com/Waxmard/git-wax/blob/main/python/git_ai/default-excludes.txt)).
+- Lockfiles over 25 KB in total are sent as a diff stat only ([built-in list](https://github.com/Waxmard/git-wax/blob/main/python/git_wax/default-excludes.txt)).
 - Any single file's patch over 50 KB is sent as a diff stat only.
-- If the rest is still over 900,000 bytes, git-wax stops and names the largest files. Change the limit with `GIT_AI_MAX_DIFF_BYTES`; `0` turns it off.
+- If the rest is still over 900,000 bytes, git-wax stops and names the largest files. Change the limit with `GIT_WAX_MAX_DIFF_BYTES`; `0` turns it off.
 
-## Teach it your repo's conventions (`.git-ai-instructions`)
+## Teach it your repo's conventions (`.git-wax-instructions`)
 
-Add a `.git-ai-instructions` file at the repo root to set commit types and scopes. It goes into both prompts and overrides the built-in rules. Start with who uses what the repo produces, because that decides what counts as a `feat`:
+Add a `.git-wax-instructions` file at the repo root to set commit types and scopes. It goes into both prompts and overrides the built-in rules. Start with who uses what the repo produces, because that decides what counts as a `feat`:
 
 ```
 User POV: the running app a deploy serves. "User-facing" = what changes for someone using it.
@@ -172,9 +172,9 @@ customCommands:
 ## Upgrading from git-ai
 
 - The command and npm package are now `git-wax` and `@waxmard/git-wax`. Remove the old package with `npm rm -g @waxmard/git-ai`.
-- `pip install waxmard-git-ai` no longer installs a command.
+- The Python package is now `git-wax` (`import git_wax`) and installs no command. `waxmard-git-ai` gets no more releases.
 - `~/.config/git-ai` moves to `~/.config/git-wax` automatically on the first run.
-- Rename `GIT_AI_*` environment variables to `GIT_WAX_*`, except `GIT_AI_MAX_DIFF_BYTES` and `GIT_AI_COMMIT_BASE`.
+- Rename `GIT_AI_*` environment variables to `GIT_WAX_*`. `GIT_AI_MAX_DIFF_BYTES` and `GIT_AI_COMMIT_BASE` still work.
 - Global `pull-all` settings move to `git-wax.*` automatically. Per-repo settings need `git config --rename-section git-ai git-wax` in each repo that set them.
-- `.git-ai-ignore` and `.git-ai-instructions` keep their names.
+- Rename `.git-ai-ignore` and `.git-ai-instructions` to `.git-wax-ignore` and `.git-wax-instructions`. The old names are read when the new file is absent.
 - The `aigit` alias is gone.

@@ -2,16 +2,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-INSTRUCTIONS_FILENAME = ".git-ai-instructions"
+INSTRUCTIONS_FILENAMES = (".git-wax-instructions", ".git-ai-instructions")
 
 
 def load_repo_instructions(repo_path: str | Path) -> str | None:
-    """Return the repo's ``.git-ai-instructions`` contents, stripped.
+    """Return the repo's ``.git-wax-instructions`` contents, stripped.
 
     ``None`` when absent, empty, or unreadable, so callers can skip the block.
     """
-    path = Path(repo_path) / INSTRUCTIONS_FILENAME
-    if not path.is_file():
+    paths = (Path(repo_path) / name for name in INSTRUCTIONS_FILENAMES)
+    path = next((path for path in paths if path.is_file()), None)
+    if path is None:
         return None
     try:
         text = path.read_text(encoding="utf-8").strip()
