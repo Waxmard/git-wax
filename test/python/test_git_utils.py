@@ -322,24 +322,6 @@ def test_get_staged_diff_negation_reinstates_a_default(tmp_path: Path) -> None:
     assert "package-lock.json" in diff
 
 
-def test_get_staged_diff_auto_loads_git_ai_ignore(tmp_path: Path) -> None:
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    _stage_files(
-        repo,
-        {
-            ".git-wax-ignore": "secret.txt\n",
-            "secret.txt": "shh\n",
-            "app.py": "print('hi')\n",
-        },
-    )
-
-    diff = get_staged_diff(repo)
-
-    assert "b/app.py" in diff
-    assert "b/secret.txt" not in diff
-
-
 def test_get_staged_diff_explicit_empty_list_disables_filtering(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()

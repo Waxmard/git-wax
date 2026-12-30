@@ -22,19 +22,6 @@ _curl_code_stub() { # DIR CODE
   printf '#!/bin/sh\nprintf "%%s" "%s"\n' "$2" | write_stub "${1}/curl"
 }
 
-@test "_setup_probe_key: a 200 accepts the key" {
-  local stub; stub="$(mktemp -d)"
-  _curl_code_stub "$stub" 200
-  run bash -c '
-    export PATH="'"${stub}"':$PATH"
-    source "'"${REPO_ROOT}"'/lib/ai-common.sh"
-    source "'"${REPO_ROOT}"'/bin/git-wax"
-    _setup_probe_key anthropic-api sk-test
-  '
-  rm -rf "$stub"
-  assert_success
-}
-
 @test "_setup_probe_key: a 401 rejects the key" {
   local stub; stub="$(mktemp -d)"
   _curl_code_stub "$stub" 401

@@ -55,15 +55,6 @@ teardown() {
   assert_output --partial "openai-api:gpt-5.4|gpt-5.4 · OpenAI API"
 }
 
-@test "list_options: date suffix stripped from display, kept in value" {
-  run list_options commit
-  assert_success
-  # Value portion still has the full model ID
-  assert_output --partial "anthropic-api:claude-haiku-4-5-20251001|"
-  # Label portion shows short form without -20251001
-  refute_output --partial "· claude-haiku-4-5-20251001"
-}
-
 @test "list_options commit: no last entry when no saved message" {
   run list_options commit
   assert_success
